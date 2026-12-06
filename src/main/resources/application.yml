@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: tender-intelligence-system
+
+server:
+  port: 8080
+
+tis:
+  version: 0.1.0-SNAPSHOT
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
