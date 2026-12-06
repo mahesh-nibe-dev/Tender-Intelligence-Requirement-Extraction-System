@@ -121,121 +121,131 @@ Lists processed and in-progress tenders (`page`, `size`).
 ## 3. Structured Intelligence & JSON Export
 
 ### `GET /api/v1/tenders/{tenderId}/report`
-Returns the complete structured tender intelligence report.
+**(Implemented in Phase 7)** Read-only endpoint that assembles the complete structured `TenderReportResponse` across all phases without triggering extraction or mutating historical ledgers.
+
+- `report_status` indicates readiness: `COMPLETE` (all documents processed, zero unresolved conflicts), `PARTIAL` (missing/pending/failed partial documents or unresolved conflicts), `PROCESSING` (active processing), or `FAILED`.
+- Effective vs. historical separation: active parameters/conditions surface `effective_value` only for `EFFECTIVE` entries, while `SUPERSEDED`/`ORIGINAL`/`CONFLICTING`/`WITHDRAWN` items remain explicitly separated (`historical_values`, `conflicting_values`, `withdrawn = true`).
 
 **Response (`200 OK`):**
 ```json
 {
   "schema_version": "1.0",
-  "tender_id": "7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10",
-  "tender_metadata": {
+  "report_status": "COMPLETE",
+  "generated_at": "2026-12-06T22:10:00Z",
+  "tender_overview": {
+    "tender_id": "7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10",
     "tender_reference_number": "EXTRACTED_REF_NO",
     "title": "Extracted Tender Title",
-    "issuing_authority": "Extracted Authority"
+    "issuing_authority": "Extracted Authority",
+    "tender_status": "COMPLETED",
+    "submission_deadline": "2026-12-28T17:00+05:30"
   },
-  "documents_processed": [
+  "document_inventory": [
     {
       "document_id": "a1111111-0000-0000-0000-000000000001",
-      "filename": "technical_specs.pdf",
+      "original_filename": "technical_specs.pdf",
       "document_role": "TECHNICAL_SPECIFICATION",
       "precedence_rank": 4,
       "page_count": 42,
-      "ingestion_status": "PROCESSED"
+      "processing_status": "PROCESSED",
+      "extraction_status": "EXTRACTED"
     }
   ],
   "pump_requirements": [
     {
-      "pump_id": "PUMP-001",
-      "identity": {
-        "name": "Example Process Pump",
-        "tag": "NOT_STATED",
-        "category": "CENTRIFUGAL",
-        "configuration": "Horizontal Split Case"
-      },
+      "pump_id": "b1111111-0000-0000-0000-000000000001",
+      "pump_code": "PUMP-001",
+      "pump_name": "Raw Water Pump",
+      "pump_tag": "PMP-101",
+      "pump_category": "CENTRIFUGAL",
+      "active": true,
+      "resolution_status": "ACTIVE",
       "quantity": {
         "total": 3,
         "working": 2,
         "standby": 1,
-        "status": "EXTRACTED"
+        "status": "EXTRACTED",
+        "resolution_status": "EFFECTIVE"
       },
       "parameters": [
         {
           "group": "HYDRAULIC",
-          "name": "flow_rate",
-          "display_label": "Rated Discharge",
-          "original_value": "500",
-          "original_unit": "L/s",
-          "normalized_value": "1800.0",
-          "normalized_unit": "m3/h",
-          "extraction_status": "EXTRACTED",
+          "parameter_name": "flow_rate",
+          "display_label": "Flow Rate",
           "resolution_state": "EFFECTIVE",
-          "revision_history": [
+          "withdrawn": false,
+          "effective_value": {
+            "raw_value": "150 m3/h",
+            "normalized_value": "150 m3/h",
+            "resolution_state": "EFFECTIVE",
+            "precedence_rank": 1,
+            "source_reference": {
+              "source_type": "PDF_TEXT",
+              "page_number": 1,
+              "raw_excerpt": "For PMP-101, Flow Rate revised to 150 m3/h"
+            }
+          },
+          "historical_values": [
             {
-              "value": "450",
-              "unit": "L/s",
+              "raw_value": "100 m3/h",
               "resolution_state": "SUPERSEDED",
-              "source_reference": {
-                "document_name": "datasheet_pumps.pdf",
-                "page": 2,
-                "section": "Duty Parameters",
-                "table_index": 1,
-                "row_index": 4
-              }
+              "precedence_rank": 4
             }
           ],
-          "source_reference": {
-            "document_name": "corrigendum_01.pdf",
-            "page": 1,
-            "clause": "Item 2",
-            "raw_excerpt": "Rated Discharge revised from 450 L/s to 500 L/s"
+          "primary_source": {
+            "source_type": "PDF_TEXT",
+            "page_number": 1,
+            "raw_excerpt": "For PMP-101, Flow Rate revised to 150 m3/h"
           }
         }
       ],
       "special_requirements": [],
-      "source_references": []
+      "primary_source": {}
     }
   ],
-  "bidding_conditions": [
-    {
-      "condition_id": "COND-001",
-      "category": "DEADLINE",
-      "priority": "CRITICAL",
-      "description": "Bid submission deadline",
-      "extracted_value": "2026-12-20T15:00:00+05:30",
-      "original_value": "20-12-2026 15:00 hrs",
-      "verification_status": "VERIFIED",
-      "source_reference": {
-        "document_name": "nit.pdf",
-        "page": 1,
-        "clause": "1.4",
-        "raw_excerpt": "Last date of bid submission: 20-12-2026 15:00 hrs"
-      }
-    }
-  ],
-  "validation_warnings": [
-    {
-      "warning_id": "WARN-001",
-      "severity": "WARNING",
-      "warning_type": "MISSING_VALUE",
-      "message": "NPSHa not stated for PUMP-001; marked as NOT_STATED.",
-      "target_type": "PUMP_PARAMETER",
-      "target_id": "PUMP-001"
-    }
-  ],
-  "processing_summary": {
-    "total_documents": 6,
+  "bid_conditions": {
+    "total_conditions": 1,
+    "conditions_by_category": {
+      "SUBMISSION_DEADLINE": [
+        {
+          "condition_code": "COND-001",
+          "category": "SUBMISSION_DEADLINE",
+          "title": "Revised Bid Submission Deadline",
+          "requirement_level": "MANDATORY",
+          "event_timestamp_text": "2026-12-28T17:00+05:30",
+          "extraction_status": "EXTRACTED"
+        }
+      ]
+    },
+    "document_requirements": []
+  },
+  "corrigendum_history": {
+    "corrigenda": [],
+    "amendments": [],
+    "resolution_decisions": [],
+    "unresolved_conflicts": []
+  },
+  "validation_warnings": [],
+  "extraction_summary": {
+    "total_uploaded_documents": 6,
     "processed_documents": 6,
+    "pending_documents": 0,
     "failed_documents": 0,
-    "total_pumps_identified": 2,
-    "total_pump_units": 5,
-    "critical_conditions_count": 4,
-    "routine_conditions_count": 8,
-    "warnings_count": 1
+    "identified_pumps": 2,
+    "active_pumps": 2,
+    "withdrawn_pumps": 0,
+    "extracted_pump_parameters": 8,
+    "extracted_bid_conditions": 7,
+    "required_documents_count": 4,
+    "corrigenda_identified": 1,
+    "unresolved_conflicts": 0,
+    "validation_warnings": 1,
+    "critical_warnings": 0
   }
 }
 ```
 
-### `GET /api/v1/tenders/{tenderId}/report/download`
+### `GET /api/v1/tenders/{tenderId}/report/download` *(Planned in Phase 8)*
 Returns the exact same report JSON with `Content-Disposition: attachment; filename="tender-{tenderId}-report.json"`.
 
 ---

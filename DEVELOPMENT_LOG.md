@@ -190,3 +190,54 @@ Implemented a deterministic, context-aware Bid Eligibility and Tender Conditions
   - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
   - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
   - **Total:** **66 run, 0 failures, 0 errors, 0 skipped**
+
+
+---
+
+## 2026-12-06 — Phase 7: Consolidated Tender Intelligence Report Engine
+
+### Summary
+Implemented a strictly read-only Consolidated Tender Intelligence Report Engine (`TenderReportAssembler`, `TenderReport`, `ReportController`, `TenderReportResponse`, `ReportStatus`) unifying tender overview, document inventory, pump-wise requirements, grouped bid conditions (including compound `AND`/`OR` hierarchies), corrigendum/amendment history, validation warnings, calculated extraction summaries, and full source traceability via `GET /api/v1/tenders/{tenderId}/report`.
+
+### Technical Decisions
+- **ADR-701 — Zero-Migration Read-Time Assembly (`V1–V5` Reused):** Chose on-demand `@Transactional(readOnly = true)` assembly over persisted report snapshots (`V6`), eliminating duplicated data while guaranteeing report generation never triggers extraction or mutates `extracted_values` or `resolution_decisions`.
+- **ADR-702 — Strict Effective vs. Historical & Withdrawn Separation:** `TenderReportAssembler` only promotes `ResolutionState.EFFECTIVE` records into `effective_value`. `SUPERSEDED` and `ORIGINAL` records remain separated under `historical_values`, `CONFLICTING` records remain explicitly isolated under `conflicting_values`, and `WITHDRAWN` pumps/parameters/bid conditions are excluded from active values (`active = false` / `withdrawn = true`).
+- **ADR-703 — Honest Report Readiness States (`ReportStatus`):** Reports `PROCESSING` during active runs, `FAILED` on failed tenders or total document failure, `PARTIAL` when uploaded documents remain pending, partially failed, or unresolved conflicts remain, and `COMPLETE` only when all documents processed cleanly with zero unresolved conflicts.
+- **ADR-704 — Acyclic Reporting Domain Model & Audit Hardening:** Separated `TenderReport` domain records in `reporting` from `TenderReportResponse` HTTP DTOs in `api.report` (`TenderReportResponse.from(TenderReport)`), ensuring `reporting` has zero imports from `api.*`. Added parameter-level `primary_source` traceability on every `ReportPumpParameter` and made document summary counting mutually exclusive across ingestion rejections (`UNSUPPORTED`/`FAILED`), skipped duplicates (`DUPLICATE_SKIPPED`), and active/pending documents.
+
+### Known Limitations
+- Local verification executed against H2 2.3 in PostgreSQL compatibility mode (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`) because PostgreSQL and Docker CLI are not installed locally.
+- `/report/download` attachment export and Docker containerization/production packaging remain scoped to Phase 8.
+
+### Verification Results
+- **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
+- **Result:** `BUILD SUCCESS` (Total time: `33.874 s`, 144 main source files and 28 test files compiled with `--release 21`)
+- **Tests:**
+  - `com.analyzertensor.tis.api.bid.BidConditionExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.corrigendum.CorrigendumResolutionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.health.HealthControllerTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.pump.PumpExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.report.ConsolidatedReportIntegrationTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.tender.TenderIngestionIntegrationTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.classification.DocumentClassificationAndCorrigendumTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.AmendmentAssociationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.PrecedenceResolutionServiceTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidConditionClassificationAndQualificationTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidSubmissionAndDocumentExtractionTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.EquipmentClassifierServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpExtractionEngineTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpQuantityExtractionServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.ConcurrentUploadIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.FileValidationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.StorageFailureAndCleanupTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.storage.LocalFileStorageServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.MonetaryAndDateNormalizationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.UnitNormalizationServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.ConcurrentAndFailureProcessingTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.TenderProcessingPipelineIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.excel.ExcelDocumentProcessorTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.ocr.TesseractAndImageOcrTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.reporting.TenderReportAssemblerUnitTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
+  - **Total:** **71 run, 0 failures, 0 errors, 0 skipped**

@@ -79,12 +79,13 @@ Run the application locally:
 mvn spring-boot:run
 ```
 
-Verify health endpoints once running:
+Verify endpoints once running:
 
 - Application health endpoint: `GET http://localhost:8080/api/v1/health`
 - Spring Boot Actuator health: `GET http://localhost:8080/actuator/health`
+- Consolidated tender intelligence report: `GET http://localhost:8080/api/v1/tenders/{tenderId}/report`
 
 ## Current Project Status
 
-- **Phase 0 (Project Bootstrap & Baseline Verification):** In progress / baseline verification.
+- **Phases 0–7 Implemented:** Multi-document ingestion, PDF/Excel/Image+OCR processing, pump requirement extraction, corrigendum & precedence resolution, bid eligibility & tender condition extraction, and consolidated JSON report assembly (`GET /api/v1/tenders/{tenderId}/report`).
 - See [TASK_TRACKER.md](TASK_TRACKER.md) for detailed milestone status and [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for architectural decisions and verification logs.

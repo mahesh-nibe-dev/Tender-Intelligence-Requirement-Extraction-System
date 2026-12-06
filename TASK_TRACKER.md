@@ -104,8 +104,21 @@
 
 ---
 
+## Phase 7 — Consolidated Tender Intelligence Report Engine
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P7-01 | Inspect existing orchestrators, repositories, entities, `V1–V5` schemas & API contracts | Done | Verified read-time report assembly requires zero schema migrations (`V1–V5` sufficient & untouched) |
+| P7-02 | Design `ReportStatus`, domain `TenderReport` & `TenderReportResponse` DTO | Done | Separates `reporting` domain records from `api.report` HTTP DTOs (`TenderReportResponse.from(...)`) covering Tender Overview, Document Inventory, Pump Requirements, Grouped Bid Conditions, Corrigendum History, Warnings & Summary |
+| P7-03 | Implement strictly read-only `TenderReportAssembler` | Done | Reuses existing domain read models; enforces `EFFECTIVE` vs `SUPERSEDED`/`CONFLICTING`/`WITHDRAWN`/`ORIGINAL` separation & zero mutations |
+| P7-04 | Implement `ReportController` (`GET /api/v1/tenders/{tenderId}/report`) | Done | Handles `404`, `COMPLETE`/`PARTIAL`/`PROCESSING`/`FAILED` states, source traceability, and zero entity/storage path leaks |
+| P7-05 | Add comprehensive Phase 7 unit & integration tests and verify `mvn clean test` | Done | 71 tests run (`TenderReportAssemblerUnitTest`: 2, `ConsolidatedReportIntegrationTest`: 3), 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+| P7-06 | Update documentation (`API_CONTRACT.md`, `README.md`, `TASK_TRACKER.md`, `DEVELOPMENT_LOG.md`) | Done | Documented report architecture, statuses, value semantics, and limitations |
+
+---
+
 ## Upcoming Implementation Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 7 | Final unified tender JSON report assembly, Docker/production hardening & end-to-end QA | Planned |
+| Phase 8 | Docker/production containerization, report download export polish & final end-to-end QA | Planned |
