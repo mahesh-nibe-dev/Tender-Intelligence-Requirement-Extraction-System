@@ -90,8 +90,22 @@
 
 ---
 
+## Phase 6 — Bid Eligibility & Tender Conditions Extraction Engine
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P6-01 | Inspect repository, schemas (`V1–V4`), `extracted_values` & Phase 5 resolution | Done | Identified schema gap between `DATABASE_DESIGN.md` draft & compound/document checklist requirements |
+| P6-02 | Create Flyway `V5` migration, Phase 6 enums & JPA entities/repositories | Done | `bid_conditions` (compound `parent_condition_id`), `bid_document_requirements`, `BidConditionRepository`, `BidDocumentRequirementRepository` |
+| P6-03 | Implement `MonetaryNormalizationService` & `DateNormalizationService` | Done | Indian/international scales, explicit currency preservation (`NULL` when unstated), multi-format dates + explicit timezone preservation |
+| P6-04 | Implement `BidConditionClassificationService` | Done | 14 categories, mandatory/conditional/optional/informational levels, applicability roles & false-positive guards |
+| P6-05 | Implement technical, financial, submission & document extractors | Done | Preserves AND/OR compound trees, 1 vs 2 each vs 3 combined wording, FY ranges, EMD/fees/deadlines & document checklists |
+| P6-06 | Implement validation, Phase 5 precedence integration, persistence & APIs | Done | `BidConditionValidationService`, `BidConditionPersistenceService`, `BidConditionExtractionOrchestrator`, `BidConditionController` |
+| P6-07 | Add comprehensive Phase 6 unit & integration tests and verify `mvn clean test` | Done | 66 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+
+---
+
 ## Upcoming Implementation Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 6 | Bid condition extraction, final tender JSON report assembly, Docker/production hardening & end-to-end QA | Planned |
+| Phase 7 | Final unified tender JSON report assembly, Docker/production hardening & end-to-end QA | Planned |

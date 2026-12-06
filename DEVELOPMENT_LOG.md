@@ -141,3 +141,52 @@ Implemented deterministic document classification (`1–8` contractual precedenc
   - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
   - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
   - **Total:** **55 run, 0 failures, 0 errors, 0 skipped**
+
+
+---
+
+## 2026-12-06 — Phase 6: Bid Eligibility & Tender Conditions Extraction Engine
+
+### Summary
+Implemented a deterministic, context-aware Bid Eligibility and Tender Conditions Extraction Engine backed by Flyway `V5` (`bid_conditions` with hierarchical `parent_condition_id` AND/OR support, and `bid_document_requirements`), `MonetaryNormalizationService`, `DateNormalizationService`, Phase 5 precedence integration, idempotent transactional persistence, and filtered REST APIs (`/api/v1/tenders/{tenderId}/bid-conditions/...`).
+
+### Technical Decisions
+- **ADR-601 — Compound Qualification Tree & Document Requirement Separation (`V5`):** Extended the Phase 1 `bid_conditions` design to support nested `parent_condition_id` (`LogicalOperator` `NONE`/`AND`/`OR`), `RequirementLevel` (`MANDATORY`/`CONDITIONAL`/`OPTIONAL`/`INFORMATIONAL`/`NOT_STATED`), `BidderApplicability`, explicit monetary/currency/duration/count/FY-range/date-type attributes, plus a dedicated `bid_document_requirements` table instead of dumping rules into an unstructured JSON blob.
+- **ADR-602 — Honest Currency & Timezone Normalization:** `MonetaryNormalizationService` expands Indian (`Lakh`, `Crore`) and international (`Thousand`, `Million`, `Billion`) scales only when matched and preserves `currency_code = NULL` when currency is unstated. `DateNormalizationService` preserves explicit timezone offsets (`IST` -> `+05:30`, `UTC`/`GMT` -> `Z`) without fabricating omitted timezones.
+- **ADR-603 — Context-Aware Classification & False-Positive Filtering:** `BidConditionClassificationService` incorporates active section headings, sentence wording, and negative guards so estimated project costs (`"Estimated cost of the work"`), technical pump parameters, and contract execution periods are not misclassified as bidder turnover, bid conditions, or submission deadlines. Multi-branch `OR`/`AND` clauses preserve per-project (`PER_PROJECT`) vs. combined (`COMBINED_VALUE`) vs. single-project counts.
+- **ADR-604 — Reuse of Phase 5 Precedence & Historical Value Preservation:** `BidConditionValidationService` reuses `PrecedenceRankResolver` and Phase 5 `EXTENDS_DEADLINE` amendments to mark amended baseline values `SUPERSEDED` and winning corrigendum/higher-rank values `EFFECTIVE` in `extracted_values` without deleting history.
+
+### Known Limitations
+- Local verification executed against H2 2.3 in PostgreSQL compatibility mode (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`) because PostgreSQL and Docker CLI are not installed locally.
+- Unifying pump requirements, bid conditions, corrigenda, and warnings into a single consolidated `/report` & `/report/download` JSON export remains scoped to Phase 7.
+
+### Verification Results
+- **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
+- **Result:** `BUILD SUCCESS` (Total time: `41.445 s`, 139 main source files and 26 test files compiled with `--release 21`)
+- **Tests:**
+  - `com.analyzertensor.tis.api.bid.BidConditionExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.corrigendum.CorrigendumResolutionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.health.HealthControllerTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.pump.PumpExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.tender.TenderIngestionIntegrationTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.classification.DocumentClassificationAndCorrigendumTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.AmendmentAssociationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.PrecedenceResolutionServiceTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidConditionClassificationAndQualificationTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidSubmissionAndDocumentExtractionTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.EquipmentClassifierServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpExtractionEngineTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpQuantityExtractionServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.ConcurrentUploadIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.FileValidationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.StorageFailureAndCleanupTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.storage.LocalFileStorageServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.MonetaryAndDateNormalizationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.UnitNormalizationServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.ConcurrentAndFailureProcessingTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.TenderProcessingPipelineIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.excel.ExcelDocumentProcessorTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.ocr.TesseractAndImageOcrTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
+  - **Total:** **66 run, 0 failures, 0 errors, 0 skipped**

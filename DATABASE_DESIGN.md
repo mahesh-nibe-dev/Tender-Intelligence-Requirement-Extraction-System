@@ -138,19 +138,13 @@ Dynamic technical parameters belonging to a `PumpRequirement`.
 | `effective_value_id` | `UUID` | `FK -> extracted_values(id)`, `NULL` | Winning value after precedence resolution |
 | `extraction_status` | `VARCHAR(32)` | `NOT NULL` | `EXTRACTED`, `NOT_STATED`, `CONFLICTING`, `AMBIGUOUS` |
 
-### 3.7 `bid_conditions` (`BidCondition`)
-Non-technical, eligibility, deadline, financial, contractual, and commercial conditions.
+### 3.7 `bid_conditions` & `bid_document_requirements` (`BidCondition`, `BidDocumentRequirement` — Flyway `V5`)
+Structured bidder eligibility, technical/financial qualification (including self-referencing `parent_condition_id` AND/OR compound trees), EMD/fees, deadlines, and document checklists.
 
-| Column | Type | Constraints | Notes |
-|---|---|---|---|
-| `id` | `UUID` | `PK` | Condition ID |
-| `tender_id` | `UUID` | `FK -> tenders(id) ON DELETE CASCADE`, `NOT NULL` | Owning tender |
-| `condition_code` | `VARCHAR(64)` | `NOT NULL` | Deterministic per-tender condition code |
-| `category` | `VARCHAR(48)` | `NOT NULL` | `ELIGIBILITY`, `FINANCIAL_QUALIFICATION`, `TECHNICAL_QUALIFICATION`, `OEM_REQUIREMENT`, `SUBMISSION_DOCUMENT`, `DEADLINE`, `FEE_AND_DEPOSIT`, `COMMERCIAL_TERM`, `PENALTY_AND_LD`, `TESTING_AND_INSPECTION`, `WARRANTY_AND_DLP`, `OM_OBLIGATION`, `SITE_CONDITION`, `APPROVED_MAKE`, `OTHER` |
-| `priority` | `VARCHAR(16)` | `NOT NULL` | `CRITICAL`, `ROUTINE` |
-| `description` | `TEXT` | `NOT NULL` | Normalized condition summary |
-| `effective_value_id` | `UUID` | `FK -> extracted_values(id)`, `NULL` | Effective extracted/resolved value |
-| `verification_status` | `VARCHAR(32)` | `NOT NULL` | `VERIFIED`, `NOT_STATED`, `CONFLICTING`, `NEEDS_REVIEW` |
+| Table | Key Columns | Constraints & Notes |
+|---|---|---|
+| `bid_conditions` | `id`, `tender_id`, `parent_condition_id`, `condition_code`, `category`, `sub_type`, `title`, `original_text`, `structured_summary`, `requirement_level`, `applicability`, `logical_operator`, `group_order`, `threshold_operator`, `threshold_wording`, `amount_numeric`, `currency_code`, `normalized_amount`, `percentage_value`, `duration_value`, `duration_unit`, `required_count`, `financial_year_range`, `event_date_type`, `event_timestamp_text`, `location_text`, `payment_methods`, `exceptions_exemptions`, `clause_number`, `extraction_status`, `confidence`, `evidence_text`, `interpretation_notes`, `effective_value_id`, `primary_source_reference_id` | `uq_bid_condition_code` on `(tender_id, condition_code)`; self-FK `parent_condition_id`; FK `effective_value_id -> extracted_values(id)`; FK `primary_source_reference_id -> source_references(id)` |
+| `bid_document_requirements` | `id`, `tender_id`, `bid_condition_id`, `requirement_code`, `document_name`, `purpose`, `requirement_level`, `applicable_bidder_category`, `related_criterion`, `issuing_authority`, `submission_stage`, `clause_number`, `original_wording`, `extraction_status`, `confidence`, `interpretation_notes`, `primary_source_reference_id` | `uq_bid_doc_req_code` on `(tender_id, requirement_code)`; tracks `MANDATORY` / `CONDITIONAL` / `OPTIONAL` submission checklists |
 
 ### 3.8 `corrigenda` (`Corrigendum`)
 Tracked amendments and addenda detected across tender documents.
@@ -223,7 +217,8 @@ Explicit record of missing values, conflicts, inconsistencies, and anomalies.
 - `idx_source_refs_doc_page` on `source_references(document_id, page_number)`.
 - `idx_extracted_values_target` on `extracted_values(target_type, target_id, resolution_state)`.
 - `idx_pump_params_name_val` on `pump_parameters(parameter_name)` (supports cross-tender analytics).
-- `idx_bid_conditions_tender_prio` on `bid_conditions(tender_id, priority, category)`.
+- `idx_bid_conditions_tender_cat` on `bid_conditions(tender_id, category, extraction_status)` and `idx_bid_conditions_parent` on `bid_conditions(parent_condition_id)` (Flyway `V5`).
+- `idx_bid_doc_reqs_tender_lvl` on `bid_document_requirements(tender_id, requirement_level)` (Flyway `V5`).
 - `idx_warnings_tender_severity` on `validation_warnings(tender_id, severity, warning_type)`.
 - `idx_corrigenda_tender_seq` on `corrigenda(tender_id, sequence_order)` and `uq_corrigenda_tender_doc` on `corrigenda(tender_id, document_id)` (Flyway `V4`).
 - `idx_extracted_values_corrigendum` on `extracted_values(corrigendum_id)` (Flyway `V4`).
