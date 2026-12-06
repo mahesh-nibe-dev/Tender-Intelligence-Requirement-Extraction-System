@@ -30,11 +30,39 @@
 
 ---
 
-## Upcoming Implementation Phases (Blocked Pending Phase 1 Review)
+## Phase 2 — Multi-Document Upload & Ingestion Module
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P2-01 | Add PostgreSQL, Spring Data JPA, Validation, Flyway & H2 (test) dependencies | Done | Configured in `pom.xml`; datasource configured via env vars in `application.yml` |
+| P2-02 | Create Flyway `V1` migration for `tenders` and `tender_documents` | Done | `V1__create_tender_and_document_tables.sql` with `uq_tender_doc_active_checksum` |
+| P2-03 | Implement JPA entities and repositories | Done | `TenderEntity`, `TenderDocumentEntity`, `TenderRepository`, `TenderDocumentRepository` |
+| P2-04 | Implement `FileStorageService` abstraction & `LocalFileStorageService` | Done | Path-traversal protection, UUID storage keys, atomic writes, cleanup support |
+| P2-05 | Implement `ChecksumService` & `FileValidationService` | Done | SHA-256 checksums; extension, bounded size, MIME consistency & magic-byte/structure checks (`PDF`, `XLSX`, `XLS`, `PNG`, `JPG/JPEG`) |
+| P2-06 | Implement `TenderService`, `DocumentPersistenceService` & `DocumentIngestionService` | Done | Isolated `REQUIRES_NEW` per-file persistence, duplicate detection, race cleanup, partial-failure resilience |
+| P2-07 | Implement `TenderController`, DTOs & `GlobalExceptionHandler` | Done | `POST/GET /api/v1/tenders`, `POST/GET /api/v1/tenders/{id}/documents` (no internal storage paths exposed) |
+| P2-08 | Implement unit, integration, failure-cleanup & concurrency tests and verify `mvn clean test` | Done | 17 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+
+---
+
+## Phase 3 — Document Processing, Normalization & Traceability Pipeline
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P3-01 | Resolve precedence-rank 1–8 vs 1–9 inconsistency in docs, entity & Flyway `V2` | Done | Nullable `precedence_rank` (`1..8` or `NULL`), legacy `9` -> `NULL` in `V2` |
+| P3-02 | Add Apache PDFBox `3.0.8` & Apache POI `5.5.1` (`poi-ooxml`) dependencies | Done | Configured in `pom.xml` |
+| P3-03 | Create Flyway `V2` migration for `source_references`, `extracted_contents` & processing status | Done | `V2__add_processing_and_extraction_tables.sql` |
+| P3-04 | Implement `OcrEngine`, `TesseractOcrEngine`, `OcrDocumentProcessor` & `ImageDocumentProcessor` | Done | CLI isolation, TSV confidence parsing, graceful unavailability handling |
+| P3-05 | Implement `PdfDocumentProcessor`, `PositionalPdfTextExtractor` & `PdfTableDetector` | Done | Page-by-page text/layout/table extraction, selective scanned-page OCR, encrypted/corrupt/empty handling |
+| P3-06 | Implement `ExcelDocumentProcessor` for `.xlsx` and `.xls` | Done | Multi-sheet, coordinates, merged cells, formulas/cached values, dates, numeric/text, empty sheets |
+| P3-07 | Implement `DocumentNormalizationService`, `DocumentProcessingPersistenceService` & `TenderProcessingOrchestrator` | Done | Atomic claim locking, isolated per-document transactions, REST endpoints for trigger & content inspection |
+| P3-08 | Add comprehensive PDF, Excel, OCR & pipeline tests and verify `mvn clean test` | Done | 31 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+
+---
+
+## Upcoming Implementation Phases (Blocked Pending Phase 3 Review)
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 2 | Tender ingestion, file validation, PDF/Excel/Image/OCR processors & normalization | Planned |
-| Phase 3 | Document classification, pump requirement extraction & bid condition extraction | Planned |
-| Phase 4 | Corrigendum resolution, precedence rules & validation/conflict engine | Planned |
-| Phase 5 | PostgreSQL persistence (JPA/Flyway), JSON report assembly, Docker & end-to-end QA | Planned |
+| Phase 4 | Document classification, pump requirement extraction & bid condition extraction engines | Planned |
+| Phase 5 | Corrigendum resolution, precedence rules, validation engine, JSON report export & final QA | Planned |

@@ -2,11 +2,51 @@ spring:
   application:
     name: tender-intelligence-system
 
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/tender_intelligence}
+    username: ${SPRING_DATASOURCE_USERNAME:tis_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:tis_password}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: ${TIS_MULTIPART_MAX_FILE_SIZE:100MB}
+      max-request-size: ${TIS_MULTIPART_MAX_REQUEST_SIZE:250MB}
+
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 tis:
   version: 0.1.0-SNAPSHOT
+  ingestion:
+    max-file-size-bytes: ${TIS_INGESTION_MAX_FILE_SIZE_BYTES:26214400}
+    max-files-per-request: ${TIS_INGESTION_MAX_FILES_PER_REQUEST:30}
+  storage:
+    local:
+      base-path: ${TIS_STORAGE_BASE_PATH:./data/uploads}
+  processing:
+    pdf:
+      min-digital-chars-per-page: ${TIS_PDF_MIN_DIGITAL_CHARS:30}
+      ocr-dpi: ${TIS_PDF_OCR_DPI:250}
+    ocr:
+      enabled: ${TIS_OCR_ENABLED:true}
+      tesseract-command: ${TIS_TESSERACT_COMMAND:tesseract}
+      language: ${TIS_OCR_LANGUAGE:eng}
+      timeout-seconds: ${TIS_OCR_TIMEOUT_SECONDS:30}
 
 management:
   endpoints:

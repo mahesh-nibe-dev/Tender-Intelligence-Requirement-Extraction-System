@@ -63,7 +63,7 @@ Metadata and processing status for each uploaded file in a tender pack.
 | `sha256_checksum` | `CHAR(64)` | `NOT NULL` | Used for duplicate detection within a tender |
 | `storage_uri` | `VARCHAR(1024)` | `NULL` | Local/object storage path (not stored as DB BLOB) |
 | `document_role` | `VARCHAR(48)` | `NOT NULL` | `CORRIGENDUM`, `SPECIAL_CONDITIONS`, `DATA_SHEET`, `TECHNICAL_SPECIFICATION`, `DRAWING`, `BOQ`, `GENERAL_CONDITIONS`, `STANDARD_CODE`, `SITE_REPORT`, `ANNEXURE`, `UNKNOWN` |
-| `precedence_rank` | `SMALLINT` | `NOT NULL`, `CHECK (1..9)` | `1..8` per contract hierarchy, `9` for unclassified |
+| `precedence_rank` | `SMALLINT` | `NULL`, `CHECK (IS NULL OR 1..8)` | `1..8` per contract hierarchy; `NULL` while unclassified |
 | `corrigendum_sequence` | `INTEGER` | `NULL` | Ordering among corrigenda (higher = newer) |
 | `page_count` | `INTEGER` | `NULL` | Page/sheet count discovered during processing |
 | `ingestion_status` | `VARCHAR(32)` | `NOT NULL` | `INGESTED`, `DUPLICATE_SKIPPED`, `UNSUPPORTED`, `PROCESSED`, `FAILED` |
@@ -185,7 +185,7 @@ Immutable value ledger storing original, revised, superseded, and conflicting va
 | `unit_original` | `VARCHAR(64)` | `NULL` | Original unit as written in document |
 | `unit_normalized` | `VARCHAR(64)` | `NULL` | Canonical SI/domain unit |
 | `extraction_status` | `VARCHAR(32)` | `NOT NULL` | `EXTRACTED`, `NOT_STATED`, `AMBIGUOUS`, `UNREADABLE` |
-| `precedence_rank` | `SMALLINT` | `NOT NULL` | Precedence rank of originating document (`1..9`) |
+| `precedence_rank` | `SMALLINT` | `NULL` | Precedence rank of originating document (`1..8`, `NULL` if unclassified) |
 | `resolution_state` | `VARCHAR(24)` | `NOT NULL` | `EFFECTIVE`, `ORIGINAL`, `SUPERSEDED`, `CONFLICTING` |
 | `supersedes_value_id` | `UUID` | `FK -> extracted_values(id)`, `NULL` | Links amended value to prior value |
 | `confidence` | `NUMERIC(5,4)` | `NULL` | Extraction confidence (`0.0000..1.0000`) |
