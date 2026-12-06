@@ -3,6 +3,7 @@ package com.analyzertensor.tis.corrigendum;
 import com.analyzertensor.tis.classification.PrecedenceRankResolver;
 import com.analyzertensor.tis.common.enums.AmendmentAction;
 import com.analyzertensor.tis.common.enums.AmendmentAssociationStatus;
+import com.analyzertensor.tis.common.enums.DocumentRole;
 import com.analyzertensor.tis.common.enums.ExtractedValueTargetType;
 import com.analyzertensor.tis.common.enums.ExtractionValueStatus;
 import com.analyzertensor.tis.common.enums.ParameterGroup;
@@ -24,6 +25,7 @@ import com.analyzertensor.tis.persistence.entity.ExtractedValueEntity;
 import com.analyzertensor.tis.persistence.entity.PumpParameterEntity;
 import com.analyzertensor.tis.persistence.entity.PumpRequirementEntity;
 import com.analyzertensor.tis.persistence.entity.ResolutionDecisionEntity;
+import com.analyzertensor.tis.persistence.entity.TenderDocumentEntity;
 import com.analyzertensor.tis.persistence.entity.TenderEntity;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -513,7 +515,7 @@ public class PrecedenceResolutionService {
                 + " (CORRIGENDUM rank 1) supersedes "
                 + (bestBaseline != null
                 ? rankResolver.describeRank(
-                        bestBaseline.getSourceReference().getDocument().getDocumentRole(),
+                        sourceRoleOf(bestBaseline),
                         bestBaseline.getPrecedenceRank())
                         + " value '" + bestBaseline.getRawValue() + "'"
                 : "prior requirements")
@@ -582,7 +584,7 @@ public class PrecedenceResolutionService {
         List<ExtractedValueEntity> sorted = concreteValues.stream()
                 .sorted(Comparator
                         .comparing(ExtractedValueEntity::getPrecedenceRank, rankResolver.precedenceComparator())
-                        .thenComparing(v -> v.getSourceReference().getDocument().getUploadedAt(),
+                        .thenComparing(PrecedenceResolutionService::sourceUploadedAtOf,
                                 Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(ExtractedValueEntity::getId))
                 .toList();
@@ -614,7 +616,7 @@ public class PrecedenceResolutionService {
                     key.targetType(),
                     key.targetId(),
                     "Equal-precedence conflict for " + label + " (" + rankResolver.describeRank(
-                            first.getSourceReference().getDocument().getDocumentRole(), topRank)
+                            sourceRoleOf(first), topRank)
                             + "): '" + first.getRawValue() + "' vs '" + second.getRawValue()
                             + "' without explicit supersession.",
                     null,
@@ -638,7 +640,7 @@ public class PrecedenceResolutionService {
                     buildPrecedenceComparison(baselineValues),
                     "Conflicting documents at equal precedence without explicit supersession",
                     "Multiple equal-precedence documents (" + rankResolver.describeRank(
-                            first.getSourceReference().getDocument().getDocumentRole(), topRank)
+                            sourceRoleOf(first), topRank)
                             + ") state conflicting values ('" + first.getRawValue() + "' vs '" + second.getRawValue()
                             + "') with no explicit supersession marker. Preserved all evidence as CONFLICTING.",
                     formatClarifications(clarifications),
@@ -679,12 +681,12 @@ public class PrecedenceResolutionService {
             rule = ResolutionRule.CLARIFICATION_CONTEXT;
             decisionStatus = ResolutionDecisionStatus.CLARIFIED;
             explanation = "Preserved effective value '" + winner.getRawValue() + "' from "
-                    + rankResolver.describeRank(winner.getSourceReference().getDocument().getDocumentRole(), topRank)
+                    + rankResolver.describeRank(sourceRoleOf(winner), topRank)
                     + " with clarification context attached.";
         } else if (hasDisagreeingLowerRank) {
             rule = ResolutionRule.PRECEDENCE_HIERARCHY;
             decisionStatus = ResolutionDecisionStatus.RESOLVED;
-            explanation = rankResolver.describeRank(winner.getSourceReference().getDocument().getDocumentRole(), topRank)
+            explanation = rankResolver.describeRank(sourceRoleOf(winner), topRank)
                     + " prevails over lower-ranked conflicting source(s); all conflicting values preserved with SUPERSEDED status.";
         } else if (hasCorroboratingValues) {
             rule = ResolutionRule.CORROBORATED_AGREEMENT;
@@ -695,8 +697,8 @@ public class PrecedenceResolutionService {
             rule = ResolutionRule.SINGLE_SOURCE;
             decisionStatus = ResolutionDecisionStatus.UNCHANGED;
             explanation = "Single source evidence retained from "
-                    + winner.getSourceReference().getDocument().getOriginalFilename()
-                    + " (" + rankResolver.describeRank(winner.getSourceReference().getDocument().getDocumentRole(), topRank) + ").";
+                    + sourceFilenameOf(winner)
+                    + " (" + rankResolver.describeRank(sourceRoleOf(winner), topRank) + ").";
         }
 
         return new ResolutionDecisionEntity(
@@ -782,7 +784,8 @@ public class PrecedenceResolutionService {
             String normalizedVal,
             String rawVal) {
         for (ExtractedValueEntity val : baselineValues) {
-            if (!val.getSourceReference().getDocument().getId().equals(documentId)) {
+            TenderDocumentEntity srcDoc = sourceDocOf(val);
+            if (srcDoc == null || !srcDoc.getId().equals(documentId)) {
                 continue;
             }
             if (normalizedVal != null && val.getNormalizedValue() != null
@@ -868,16 +871,25 @@ public class PrecedenceResolutionService {
         } else if (key.targetType() == ExtractedValueTargetType.PUMP_QUANTITY) {
             PumpRequirementEntity pump = pumpById.get(key.targetId());
             if (pump != null) {
-                QuantityInterpretation qty = quantityExtractionService.extract(winner.getRawValue());
-                pump.setQuantityValue(qty.totalQuantity() != null
-                        ? qty.totalQuantity()
-                        : (winner.getNormalizedNumeric() != null ? winner.getNormalizedNumeric().intValue() : pump.getQuantityValue()));
-                pump.setWorkingCount(qty.workingCount());
-                pump.setStandbyCount(qty.standbyCount());
-                pump.setQuantitySourceWording(winner.getRawValue());
-                pump.setQuantityStatus(qty.status() != ExtractionValueStatus.NOT_STATED
-                        ? qty.status()
-                        : ExtractionValueStatus.EXTRACTED);
+                if (winner.getExtractionStatus() == ExtractionValueStatus.NOT_STATED) {
+                    pump.setQuantityStatus(ExtractionValueStatus.NOT_STATED);
+                } else {
+                    QuantityInterpretation qty = quantityExtractionService.extract(winner.getRawValue());
+                    Integer resolvedQty = qty.totalQuantity();
+                    if (resolvedQty == null && winner.getNormalizedNumeric() != null) {
+                        resolvedQty = Integer.valueOf(winner.getNormalizedNumeric().intValue());
+                    }
+                    if (resolvedQty == null) {
+                        resolvedQty = pump.getQuantityValue();
+                    }
+                    pump.setQuantityValue(resolvedQty);
+                    pump.setWorkingCount(qty.workingCount());
+                    pump.setStandbyCount(qty.standbyCount());
+                    pump.setQuantitySourceWording(winner.getRawValue());
+                    pump.setQuantityStatus(qty.status() != ExtractionValueStatus.NOT_STATED
+                            ? qty.status()
+                            : winner.getExtractionStatus());
+                }
             }
         }
     }
@@ -962,8 +974,8 @@ public class PrecedenceResolutionService {
     }
 
     private boolean isNewerUpload(ExtractedValueEntity candidate, ExtractedValueEntity baseline) {
-        Instant a = candidate.getSourceReference().getDocument().getUploadedAt();
-        Instant b = baseline.getSourceReference().getDocument().getUploadedAt();
+        Instant a = sourceUploadedAtOf(candidate);
+        Instant b = sourceUploadedAtOf(baseline);
         return a != null && b != null && a.isAfter(b);
     }
 
@@ -989,12 +1001,31 @@ public class PrecedenceResolutionService {
     private String buildPrecedenceComparison(List<ExtractedValueEntity> values) {
         List<String> parts = new ArrayList<>();
         for (ExtractedValueEntity v : values) {
-            String docName = v.getSourceReference().getDocument().getOriginalFilename();
+            String docName = sourceFilenameOf(v);
             String rankDesc = rankResolver.describeRank(
-                    v.getSourceReference().getDocument().getDocumentRole(), v.getPrecedenceRank());
+                    sourceRoleOf(v), v.getPrecedenceRank());
             parts.add(docName + " [" + rankDesc + "] = " + v.getRawValue());
         }
         return String.join(" | ", parts);
+    }
+
+    private static TenderDocumentEntity sourceDocOf(ExtractedValueEntity val) {
+        return val != null && val.getSourceReference() != null ? val.getSourceReference().getDocument() : null;
+    }
+
+    private static DocumentRole sourceRoleOf(ExtractedValueEntity val) {
+        TenderDocumentEntity doc = sourceDocOf(val);
+        return doc != null ? doc.getDocumentRole() : DocumentRole.UNKNOWN;
+    }
+
+    private static String sourceFilenameOf(ExtractedValueEntity val) {
+        TenderDocumentEntity doc = sourceDocOf(val);
+        return doc != null ? doc.getOriginalFilename() : "Unlinked Source";
+    }
+
+    private static Instant sourceUploadedAtOf(ExtractedValueEntity val) {
+        TenderDocumentEntity doc = sourceDocOf(val);
+        return doc != null ? doc.getUploadedAt() : null;
     }
 
     private String formatClarifications(List<AmendmentDraft> clarifications) {

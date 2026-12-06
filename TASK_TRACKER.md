@@ -130,8 +130,20 @@
 
 ---
 
+## Phase 9 — System-Wide QA, Security Hardening & Production Readiness
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P9-01 | Full architecture, package cycle, DI, and repository boundary audit | Done | Verified 34 packages with zero cycles, 100% constructor injection, zero repo injection in controllers, zero native concatenated SQL |
+| P9-02 | Security & upload input validation hardening (`FileValidationService`, `GlobalExceptionHandler`) | Done | Blocked ISO control chars/CR-LF in filenames, added `.xlsx` ZipSlip & 5,000-entry limit, pre-decode `ImageReader` pixel-bomb cap (`12000px` / `40M px`), mapped `HttpMessageNotReadableException` & missing query params to `400` |
+| P9-03 | Persistence, resolution & DTO null-safety fixes (`PrecedenceResolutionService`, `CorrigendumResolutionPersistenceService`, `ResolutionResponse`) | Done | Guarded nullable `sourceReference` chains across Phase 5 & DTO mappers; fixed boxed-unboxing NPE on null `quantityValue` and prevented `NOT_STATED` overwrite to `EXTRACTED` |
+| P9-04 | End-to-end QA & hardening test suite (`SystemHardeningQaIntegrationTest`) | Done | Verified full workflow, pump vs motor exclusion, ZipSlip & CR/LF rejection, `400`/`404` contracts, transaction rollback, concurrent resolution serialization, and non-mutation (`80` total tests pass) |
+| P9-05 | Documentation & API contract synchronization | Done | Aligned `API_CONTRACT.md` with actual synchronous `/process` & `/documents` behavior, updated `README.md`, `TASK_TRACKER.md`, `DEVELOPMENT_LOG.md` |
+
+---
+
 ## Upcoming Implementation Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 9 | Docker/production containerization & final end-to-end QA | Planned |
+| Phase 10 | Docker containerization, CI/CD & production authentication/PostgreSQL rollout | Planned |

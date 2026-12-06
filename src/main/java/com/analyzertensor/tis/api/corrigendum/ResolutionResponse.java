@@ -272,12 +272,14 @@ public record ResolutionResponse(
             @JsonProperty("source_reference") SourceReferenceDto sourceReference
     ) {
         public static CandidateValueSummaryDto from(ExtractedValueEntity val) {
-            TenderDocumentEntity doc = val.getSourceReference().getDocument();
+            TenderDocumentEntity doc = val.getSourceReference() != null
+                    ? val.getSourceReference().getDocument()
+                    : null;
             return new CandidateValueSummaryDto(
                     val.getId(),
-                    doc.getId(),
-                    doc.getOriginalFilename(),
-                    doc.getDocumentRole(),
+                    doc != null ? doc.getId() : null,
+                    doc != null ? doc.getOriginalFilename() : null,
+                    doc != null ? doc.getDocumentRole() : null,
                     val.getPrecedenceRank(),
                     val.getCorrigendumId(),
                     val.getRawValue(),
@@ -287,7 +289,7 @@ public record ResolutionResponse(
                     val.getResolutionState(),
                     val.getSupersedesValueId(),
                     val.getInterpretationNotes(),
-                    SourceReferenceDto.from(val.getSourceReference())
+                    val.getSourceReference() != null ? SourceReferenceDto.from(val.getSourceReference()) : null
             );
         }
     }
@@ -322,7 +324,9 @@ public record ResolutionResponse(
                                 eff == null ? null : eff.getNormalizedValue(),
                                 eff == null ? null : eff.getUnitNormalized(),
                                 eff == null ? null : eff.getResolutionState(),
-                                eff == null ? null : eff.getSourceReference().getDocument().getOriginalFilename()
+                                eff != null && eff.getSourceReference() != null && eff.getSourceReference().getDocument() != null
+                                        ? eff.getSourceReference().getDocument().getOriginalFilename()
+                                        : null
                         );
                     })
                     .toList();

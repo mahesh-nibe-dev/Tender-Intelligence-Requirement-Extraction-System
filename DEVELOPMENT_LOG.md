@@ -292,3 +292,25 @@ Implemented a dedicated read-only report export module (`com.analyzertensor.tis.
   - `com.analyzertensor.tis.reporting.TenderReportAssemblerUnitTest`: 2 run, 0 failures, 0 errors, 0 skipped
   - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
   - **Total:** **78 run, 0 failures, 0 errors, 0 skipped**
+
+---
+
+## 2026-12-06 — Phase 9: System-Wide QA, Hardening & Production Readiness
+
+### Summary
+Conducted full-repository architecture, security, persistence, extraction, resolution, API contract, and export QA audit across all 34 packages (`154` main files, `31` test files) and Flyway schemas `V1–V5`, fixing critical null-source resolution crashes, upload validation hardening gaps, API error mappings, and API contract drift.
+
+### Technical Decisions & Defects Fixed
+- **ADR-901 — Phase 5 Resolution & DTO Null-Source Safety:** Guarded `getSourceReference().getDocument()` dereferences in `CorrigendumResolutionPersistenceService`, `PrecedenceResolutionService`, and `ResolutionResponse` when synthesized `NOT_STATED` values lack a source reference, and eliminated primitive ternary unboxing NPE on null `pump.getQuantityValue()` while preserving `NOT_STATED` quantity status without fabricating `EXTRACTED`.
+- **ADR-902 — Defense-in-Depth Upload & Input Validation:** Hardened `FileValidationService` to reject ISO control characters (`< 0x20`, `0x7F`, CR/LF) in filenames (preventing log injection), scan all `.xlsx` ZIP headers cleanly with ZipSlip path rejection (`..`, leading `/` or `\`) and a `5000` entry limit, and validate raster dimensions (`12,000` max edge / `40M` pixels) via `ImageReader` before `BufferedImage` allocation.
+- **ADR-903 — Consistent `400 Bad Request` Error Mapping & API Contract Alignment:** Mapped `HttpMessageNotReadableException` (`INVALID_REQUEST_BODY`) and `MissingServletRequestParameterException` (`MISSING_PARAMETER`) in `GlobalExceptionHandler`, and aligned `API_CONTRACT.md` with actual synchronous `POST /tenders/{tenderId}/process` (`200 OK`), `/documents` (`pdf, xlsx, xls, png, jpg, jpeg`), and `/documents/{documentId}/contents` endpoints.
+
+### Security, Deployment Prerequisites & Outstanding Risks
+- **Authentication / Authorization:** Endpoints currently ship unauthenticated by design inside the modular monolith; production deployment MUST place the service behind Spring Security (JWT/OAuth2/mTLS) or an authenticated API gateway with rate limiting.
+- **Word Documents:** `.doc`/`.docx` files are explicitly rejected as `UNSUPPORTED` (supported formats: `PDF`, `XLSX`, `XLS`, `PNG`, `JPG`/`JPEG`).
+- **Database Verification Scope:** Full test suite passed against H2 2.3 in PostgreSQL compatibility mode (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`) with Flyway `V1–V5` and `ddl-auto: validate`; live PostgreSQL validation and Docker packaging remain queued for production deployment.
+
+### Verification Results
+- **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
+- **Result:** `BUILD SUCCESS` (Total time: `51.174 s`, 154 main source files and 31 test files compiled with `--release 21`)
+- **Tests:** `80 run, 0 failures, 0 errors, 0 skipped` (including 2 new integration QA tests in `com.analyzertensor.tis.qa.SystemHardeningQaIntegrationTest` alongside all 78 Phase 0–8 tests)

@@ -43,15 +43,16 @@ Creates a new tender processing workspace.
 ```
 
 ### `POST /api/v1/tenders/{tenderId}/documents`
-Uploads one or more tender files (`PDF`, `XLSX`, `PNG`, `JPG`). Individual invalid or duplicate files are reported per file without failing valid files in the same request.
+Uploads one or more tender files (`PDF`, `XLSX`, `XLS`, `PNG`, `JPG`, `JPEG`). Individual invalid or duplicate files are reported per file without failing valid files in the same request.
 
 **Request:** `multipart/form-data` with field `files` (multiple files).
 
-**Response (`207 Multi-Status` or `200 OK`):**
+**Response (`200 OK`, `207 Multi-Status`, `409 Conflict`, or `400 Bad Request`):**
 ```json
 {
   "tender_id": "7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10",
   "accepted_count": 2,
+  "duplicate_count": 0,
   "rejected_count": 1,
   "documents": [
     {
@@ -71,50 +72,39 @@ Uploads one or more tender files (`PDF`, `XLSX`, `PNG`, `JPG`). Individual inval
       "message": "Accepted"
     },
     {
-      "document_id": null,
+      "document_id": "a1111111-0000-0000-0000-000000000003",
       "filename": "notes.docx",
       "extension": "docx",
       "size_bytes": 14000,
       "ingestion_status": "UNSUPPORTED",
-      "message": "Unsupported file format. Supported formats: pdf, xlsx, png, jpg"
+      "message": "Unsupported file format. Supported formats: pdf, xlsx, xls, png, jpg, jpeg."
     }
   ]
 }
 ```
 
 ### `POST /api/v1/tenders/{tenderId}/process`
-Starts asynchronous extraction, normalization, corrigendum resolution, and validation.
-
-**Response (`202 Accepted`):**
-```json
-{
-  "tender_id": "7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10",
-  "status": "PROCESSING",
-  "status_url": "/api/v1/tenders/7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10/status"
-}
-```
-
-### `GET /api/v1/tenders/{tenderId}/status`
-Polls processing progress and per-document completion state.
+**(Implemented)** Executes format-specific document extraction and normalization across all `INGESTED` documents in the tender workspace, returning `200 OK` with per-document outcomes (`PROCESSED`, `PARTIAL_SUCCESS`, `FAILED`, `SKIPPED`).
 
 **Response (`200 OK`):**
 ```json
 {
   "tender_id": "7d9c2a1e-4b3a-4e8a-9c12-6c1d3e9f4a10",
-  "status": "COMPLETED_WITH_WARNINGS",
-  "processing_stage": "VALIDATION_COMPLETE",
-  "total_documents": 6,
+  "status": "COMPLETED",
   "processed_documents": 6,
+  "partial_documents": 0,
   "failed_documents": 0,
-  "pumps_identified": 2,
-  "conditions_extracted": 12,
-  "warnings_count": 3,
-  "updated_at": "2026-12-06T13:01:12Z"
+  "skipped_documents": 0,
+  "total_segments_extracted": 42,
+  "documents": []
 }
 ```
 
+### `GET /api/v1/tenders/{tenderId}` / `GET /api/v1/tenders/{tenderId}/documents` / `GET /api/v1/tenders/{tenderId}/documents/{documentId}/contents`
+Retrieves tender detail & document statuses, uploaded document metadata list (without exposing internal `storage_key`), and extracted content segments with `SourceReference` coordinates.
+
 ### `GET /api/v1/tenders`
-Lists processed and in-progress tenders (`page`, `size`).
+Lists created and processed tenders (`page`, `size`).
 
 ---
 

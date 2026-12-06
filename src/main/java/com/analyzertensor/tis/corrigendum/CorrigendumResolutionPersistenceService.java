@@ -176,9 +176,11 @@ public class CorrigendumResolutionPersistenceService {
                 // Only clear supersession if it pointed to a generated Phase 5 value or came from Phase 5.
                 val.setSupersedesValueId(null);
                 val.setResolutionState(ResolutionState.ORIGINAL);
-                TenderDocumentEntity srcDoc = docById.get(val.getSourceReference().getDocument().getId());
-                if (srcDoc != null) {
-                    val.setPrecedenceRank(srcDoc.getPrecedenceRank());
+                if (val.getSourceReference() != null && val.getSourceReference().getDocument() != null) {
+                    TenderDocumentEntity srcDoc = docById.get(val.getSourceReference().getDocument().getId());
+                    if (srcDoc != null) {
+                        val.setPrecedenceRank(srcDoc.getPrecedenceRank());
+                    }
                 }
             }
         }

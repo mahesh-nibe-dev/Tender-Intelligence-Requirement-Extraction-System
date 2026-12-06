@@ -9,11 +9,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -33,6 +36,9 @@ public class FileValidationService {
     };
     private static final byte[] ZIP_MAGIC = {0x50, 0x4B, 0x03, 0x04};
     private static final int XLS_MIN_HEADER_BYTES = 512;
+    private static final int MAX_XLSX_ZIP_ENTRIES = 5000;
+    private static final int MAX_IMAGE_DIMENSION = 12_000;
+    private static final long MAX_IMAGE_PIXELS = 40_000_000L;
 
     private final IngestionProperties properties;
     private final ChecksumService checksumService;
@@ -149,21 +155,29 @@ public class FileValidationService {
         }
         boolean hasContentTypes = false;
         boolean hasXlEntry = false;
+        int entryCount = 0;
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(content))) {
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                entryCount++;
+                if (entryCount > MAX_XLSX_ZIP_ENTRIES) {
+                    return "XLSX archive exceeds maximum permitted ZIP entry count.";
+                }
                 String name = entry.getName();
+                if (name == null || name.contains("..") || name.startsWith("/") || name.startsWith("\\")) {
+                    return "XLSX archive contains unsafe entry path.";
+                }
                 if ("[Content_Types].xml".equals(name)) {
                     hasContentTypes = true;
                 } else if (name.startsWith("xl/")) {
                     hasXlEntry = true;
                 }
-                if (hasContentTypes && hasXlEntry) {
-                    return null;
-                }
             }
         } catch (IOException ex) {
             return "XLSX archive is corrupt or unreadable.";
+        }
+        if (hasContentTypes && hasXlEntry) {
+            return null;
         }
         return "File is not a valid XLSX workbook archive.";
     }
@@ -199,13 +213,35 @@ public class FileValidationService {
     }
 
     private String verifyDecodableImage(byte[] content, String label) {
-        try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(content));
-            if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+        try (ImageInputStream iis = ImageIO.createImageInputStream(new ByteArrayInputStream(content))) {
+            if (iis == null) {
                 return label + " image is corrupt or unreadable.";
             }
-            return null;
-        } catch (IOException ex) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+            if (!readers.hasNext()) {
+                return label + " image is corrupt or unreadable.";
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(iis, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width <= 0 || height <= 0) {
+                    return label + " image is corrupt or unreadable.";
+                }
+                if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION
+                        || (long) width * (long) height > MAX_IMAGE_PIXELS) {
+                    return label + " image dimensions exceed maximum supported resolution.";
+                }
+                BufferedImage image = reader.read(0);
+                if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
+                    return label + " image is corrupt or unreadable.";
+                }
+                return null;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException ex) {
             return label + " image is corrupt or unreadable.";
         }
     }
@@ -238,14 +274,24 @@ public class FileValidationService {
     }
 
     private boolean containsDisallowedPathCharacters(String filename) {
-        return filename.indexOf('\0') >= 0
-                || filename.contains("..")
+        for (int i = 0; i < filename.length(); i++) {
+            char ch = filename.charAt(i);
+            if (ch < 0x20 || ch == 0x7F) {
+                return true;
+            }
+        }
+        return filename.contains("..")
                 || filename.contains("/")
                 || filename.contains("\\");
     }
 
     private String sanitizeForDisplay(String raw) {
-        String cleaned = raw.replace('\0', '_').replace('\\', '/');
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char ch = raw.charAt(i);
+            sb.append((ch < 0x20 || ch == 0x7F) ? '_' : ch);
+        }
+        String cleaned = sb.toString().replace('\\', '/');
         int lastSlash = cleaned.lastIndexOf('/');
         String base = lastSlash >= 0 ? cleaned.substring(lastSlash + 1) : cleaned;
         return base.isBlank() ? "invalid-filename" : base;
