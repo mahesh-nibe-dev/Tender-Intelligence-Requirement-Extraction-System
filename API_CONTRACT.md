@@ -246,7 +246,10 @@ Returns the exact same report JSON with `Content-Disposition: attachment; filena
 - `GET /api/v1/tenders/{tenderId}/pumps` — **(Implemented in Phase 4)** Returns persisted `pump_requirements` and `validation_warnings` with optional `?category=` filter (`PumpCategory`).
 - `GET /api/v1/tenders/{tenderId}/conditions` — *(Planned)* Returns `bidding_conditions` with optional `?priority=CRITICAL|ROUTINE` and `?category=` filters.
 - `GET /api/v1/tenders/{tenderId}/warnings` — *(Planned)* Returns `validation_warnings` with optional `?severity=CRITICAL|WARNING|INFO` and `?type=` filters.
-- `GET /api/v1/tenders/{tenderId}/corrigenda` — *(Planned)* Returns detected corrigenda and `ORIGINAL` vs. `EFFECTIVE` amendment trail.
+- `POST /api/v1/tenders/{tenderId}/resolution/resolve` — **(Implemented in Phase 5)** Runs idempotent document classification (precedence ranks `1–8`), corrigendum/amendment association, and precedence resolution while preserving all historical `extracted_values` and returning `ResolutionResponse` (`documents`, `corrigenda`, `amendments`, `decisions`, `effective_pumps`, `warnings`).
+- `GET /api/v1/tenders/{tenderId}/resolution` — **(Implemented in Phase 5)** Returns persisted `ResolutionResponse` with effective requirements, full candidate value history, and audit explanations.
+- `GET /api/v1/tenders/{tenderId}/resolution/conflicts` — **(Implemented in Phase 5)** Returns `ConflictReviewResponse` containing unresolved `CONFLICTING`, `AMBIGUOUS`, and `WITHDRAWN` decisions, unmatched/ambiguous/conflicting amendment items, and validation warnings for review.
+- `GET /api/v1/tenders/{tenderId}/corrigenda` — **(Implemented in Phase 5)** Returns `CorrigendaResponse` containing chronologically ordered `corrigenda` and parsed `amendments`.
 
 ---
 

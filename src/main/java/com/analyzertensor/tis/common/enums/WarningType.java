@@ -1,7 +1,7 @@
 package com.analyzertensor.tis.common.enums;
 
 /**
- * Categorized validation warning types for extraction, unit, conflict, and ambiguity checks.
+ * Categorized validation warning types for extraction, unit, conflict, ambiguity, and resolution checks.
  */
 public enum WarningType {
     MISSING_VALUE,
@@ -15,5 +15,14 @@ public enum WarningType {
     LOW_CONFIDENCE_EXTRACTION,
     UNREALISTIC_REQUIREMENT,
     MISSING_SOURCE_REFERENCE,
-    NO_USABLE_CONTENT
+    NO_USABLE_CONTENT,
+    UNMATCHED_CORRIGENDUM,
+    MISSING_PUBLICATION_DATE,
+    MISSING_REFERENCE_NUMBER,
+    EQUAL_PRECEDENCE_CONFLICT,
+    CONTRADICTORY_AMENDMENT,
+    WITHDRAWN_REQUIREMENT,
+    SUPERSESSION_CYCLE,
+    INVALID_RESOLUTION_TRANSITION,
+    CORRIGENDUM_CONFLICT
 }

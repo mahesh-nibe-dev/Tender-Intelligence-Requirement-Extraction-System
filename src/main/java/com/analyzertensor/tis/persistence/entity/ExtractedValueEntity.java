@@ -70,6 +70,9 @@ public class ExtractedValueEntity {
     @Column(name = "supersedes_value_id")
     private UUID supersedesValueId;
 
+    @Column(name = "corrigendum_id")
+    private UUID corrigendumId;
+
     @Column(name = "confidence", precision = 5, scale = 4)
     private BigDecimal confidence;
 
@@ -173,6 +176,34 @@ public class ExtractedValueEntity {
 
     public UUID getSupersedesValueId() {
         return supersedesValueId;
+    }
+
+    public UUID getCorrigendumId() {
+        return corrigendumId;
+    }
+
+    public void setCorrigendumId(UUID corrigendumId) {
+        this.corrigendumId = corrigendumId;
+    }
+
+    public void setPrecedenceRank(Short precedenceRank) {
+        this.precedenceRank = precedenceRank;
+    }
+
+    public void setResolutionState(ResolutionState resolutionState) {
+        this.resolutionState = resolutionState;
+    }
+
+    public void setSupersedesValueId(UUID supersedesValueId) {
+        this.supersedesValueId = supersedesValueId;
+    }
+
+    public void setInterpretationNotes(String interpretationNotes) {
+        this.interpretationNotes = interpretationNotes;
+    }
+
+    public void setExtractionStatus(ExtractionValueStatus extractionStatus) {
+        this.extractionStatus = extractionStatus;
     }
 
     public BigDecimal getConfidence() {

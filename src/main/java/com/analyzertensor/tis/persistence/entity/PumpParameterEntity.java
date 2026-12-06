@@ -105,4 +105,8 @@ public class PumpParameterEntity {
     public ExtractionValueStatus getExtractionStatus() {
         return extractionStatus;
     }
+
+    public void setExtractionStatus(ExtractionValueStatus extractionStatus) {
+        this.extractionStatus = extractionStatus;
+    }
 }

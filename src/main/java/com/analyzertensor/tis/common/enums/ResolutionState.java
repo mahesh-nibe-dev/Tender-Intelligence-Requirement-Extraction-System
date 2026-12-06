@@ -7,5 +7,6 @@ public enum ResolutionState {
     EFFECTIVE,
     ORIGINAL,
     SUPERSEDED,
-    CONFLICTING
+    CONFLICTING,
+    WITHDRAWN
 }

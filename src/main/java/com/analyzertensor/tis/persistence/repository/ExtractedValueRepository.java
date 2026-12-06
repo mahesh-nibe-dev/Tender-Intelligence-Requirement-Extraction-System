@@ -28,4 +28,6 @@ public interface ExtractedValueRepository extends JpaRepository<ExtractedValueEn
     void deleteByTenderIdAndTargetTypeIn(
             UUID tenderId,
             Collection<ExtractedValueTargetType> targetTypes);
+
+    void deleteByTenderIdAndCorrigendumIdIsNotNull(UUID tenderId);
 }

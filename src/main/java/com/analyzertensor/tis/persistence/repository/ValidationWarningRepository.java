@@ -1,6 +1,7 @@
 package com.analyzertensor.tis.persistence.repository;
 
 import com.analyzertensor.tis.common.enums.ExtractedValueTargetType;
+import com.analyzertensor.tis.common.enums.WarningType;
 import com.analyzertensor.tis.persistence.entity.ValidationWarningEntity;
 import java.util.Collection;
 import java.util.List;
@@ -33,4 +34,6 @@ public interface ValidationWarningRepository extends JpaRepository<ValidationWar
             Collection<ExtractedValueTargetType> targetTypes);
 
     void deleteByTenderIdAndTargetTypeIsNull(UUID tenderId);
+
+    void deleteByTenderIdAndWarningTypeIn(UUID tenderId, Collection<WarningType> warningTypes);
 }

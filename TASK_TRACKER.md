@@ -75,8 +75,23 @@
 
 ---
 
-## Upcoming Implementation Phases (Blocked Pending Phase 4 Review)
+## Phase 5 — Corrigendum & Precedence Resolution Engine
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P5-01 | Inspect Phase 0–4 repository, precedence design, `V1–V3` migrations & value ledger | Done | Aligned `ARCHITECTURE.md` ranks `1–8` and reused `extracted_values` / `source_references` |
+| P5-02 | Create Flyway `V4` migration & corrigendum/resolution entities & repositories | Done | `corrigenda`, `amendment_items`, `resolution_decisions`, `corrigendum_id` FK on `extracted_values` |
+| P5-03 | Implement `PrecedenceRankResolver` & `DocumentClassificationService` | Done | Ranks `1–8` (`CORRIGENDUM`..`STANDARD_CODE`) + `NULL` unranked; false-positive guard on incidental prose; preserves null missing dates/numbers |
+| P5-04 | Implement `CorrigendumIdentificationService` & chronological ordering | Done | Identifies corrigenda/amendments/addenda/clarifications/revised docs/withdrawals; emits `MISSING_PUBLICATION_DATE` / `MISSING_REFERENCE_NUMBER` |
+| P5-05 | Implement `AmendmentAssociationService` | Done | Matches tags, names, parameters, quantities, clarifications, withdrawals & deadlines; isolates `AMBIGUOUS`, `UNMATCHED`, `CONFLICTING` without guessing |
+| P5-06 | Implement `PrecedenceResolutionService` & lifecycle safety | Done | Resolves hierarchical & multi-corrigendum chains, clarifications, withdrawals, equal-precedence conflicts, cycle detection & transition guards |
+| P5-07 | Implement `CorrigendumResolutionPersistenceService`, `CorrigendumResolutionOrchestrator` & REST APIs | Done | Per-tender `ReentrantLock`, idempotent transactional updates, `/resolution/resolve`, `/resolution`, `/resolution/conflicts`, `/corrigenda` |
+| P5-08 | Add Phase 5 unit & integration tests and verify `mvn clean test` | Done | 55 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+
+---
+
+## Upcoming Implementation Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 5 | Bid condition extraction, document classification, corrigendum precedence resolution, final JSON report & QA | Planned |
+| Phase 6 | Bid condition extraction, final tender JSON report assembly, Docker/production hardening & end-to-end QA | Planned |

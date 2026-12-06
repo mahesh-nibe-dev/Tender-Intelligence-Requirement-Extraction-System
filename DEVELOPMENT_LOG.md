@@ -96,3 +96,48 @@ Implemented the deterministic, evidence-first Pump Requirement Extraction Engine
   - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
   - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
   - **Total:** **42 run, 0 failures, 0 errors, 0 skipped**
+
+
+---
+
+## 2026-12-06 — Phase 5: Corrigendum & Precedence Resolution Engine
+
+### Summary
+Implemented deterministic document classification (`1–8` contractual precedence hierarchy), corrigendum/amendment/addendum/clarification/revised-document/withdrawal identification, clause and table amendment association, full historical-evidence-preserving precedence resolution, audit-trail persistence (`corrigenda`, `amendment_items`, `resolution_decisions`), and REST API endpoints via Flyway `V4`.
+
+### Technical Decisions
+- **ADR-501 — Non-Destructive Historical Value Preservation:** Existing `extracted_values` rows from Phase 4 are never deleted or overwritten to resolve conflicts. Phase 5 tracks chronological corrigendum updates as linked `extracted_values` rows (`supersedes_value_id`, `corrigendum_id`) and updates `resolution_state` (`EFFECTIVE`, `SUPERSEDED`, `CONFLICTING`, `WITHDRAWN`, `ORIGINAL`) alongside explainable `resolution_decisions` audit rows.
+- **ADR-502 — False-Positive & No-Guessing Guardrails:** `DocumentClassificationService` filters incidental phrases such as `document revision history` and `price revision` before identifying corrigenda and leaves `corrigendum_number` / `issue_date` as `NULL` with warnings when absent. `AmendmentAssociationService` marks ambiguous multi-pump clauses (`AMBIGUOUS`) and out-of-scope clauses (`UNMATCHED`) without fabricating links.
+- **ADR-503 — Clarifications, Withdrawals & Cycle Safety:** `CLARIFIES_REQUIREMENT` attaches interpretation context (`CLARIFIED`) without overwriting numeric parameter values. `WITHDRAWS_REQUIREMENT` marks explicit withdrawals (`WITHDRAWN`) while preserving historical evidence, `validateTransition` blocks unsafe `WITHDRAWN -> EFFECTIVE` transitions, and cyclic `supersedes_value_id` chains are flagged with `SUPERSESSION_CYCLE`.
+- **ADR-504 — Idempotent Concurrency-Safe Re-Resolution:** `CorrigendumResolutionOrchestrator` serializes resolution per tender using a `ReentrantLock` wrapping `CorrigendumResolutionPersistenceService`. Re-resolution removes only prior Phase 5 generated values (via `amendment_items.generated_value_id`), `corrigenda`, `amendment_items`, `resolution_decisions`, and Phase 5 warnings, preserving baseline Phase 4 extracted evidence without duplication.
+
+### Known Limitations
+- Local environment lacks PostgreSQL and Docker CLI; verification ran against H2 2.3 in PostgreSQL compatibility mode (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`) with Flyway `V1`–`V4` and Hibernate `ddl-auto: validate`.
+- Bid eligibility / commercial-condition extraction (`bid_conditions`) and final unified report assembly remain scoped to Phase 6.
+
+### Verification Results
+- **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
+- **Result:** `BUILD SUCCESS` (Total time: `26.750 s`, 114 main source files and 22 test files compiled with `--release 21`)
+- **Tests:**
+  - `com.analyzertensor.tis.api.corrigendum.CorrigendumResolutionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.health.HealthControllerTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.pump.PumpExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.tender.TenderIngestionIntegrationTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.classification.DocumentClassificationAndCorrigendumTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.AmendmentAssociationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.PrecedenceResolutionServiceTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.EquipmentClassifierServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpExtractionEngineTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpQuantityExtractionServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.ConcurrentUploadIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.FileValidationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.StorageFailureAndCleanupTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.storage.LocalFileStorageServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.UnitNormalizationServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.ConcurrentAndFailureProcessingTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.TenderProcessingPipelineIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.excel.ExcelDocumentProcessorTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.ocr.TesseractAndImageOcrTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
+  - **Total:** **55 run, 0 failures, 0 errors, 0 skipped**

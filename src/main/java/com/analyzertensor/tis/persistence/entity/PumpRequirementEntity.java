@@ -150,20 +150,40 @@ public class PumpRequirementEntity {
         return quantityValue;
     }
 
+    public void setQuantityValue(Integer quantityValue) {
+        this.quantityValue = quantityValue;
+    }
+
     public ExtractionValueStatus getQuantityStatus() {
         return quantityStatus;
+    }
+
+    public void setQuantityStatus(ExtractionValueStatus quantityStatus) {
+        this.quantityStatus = quantityStatus;
     }
 
     public Integer getWorkingCount() {
         return workingCount;
     }
 
+    public void setWorkingCount(Integer workingCount) {
+        this.workingCount = workingCount;
+    }
+
     public Integer getStandbyCount() {
         return standbyCount;
     }
 
+    public void setStandbyCount(Integer standbyCount) {
+        this.standbyCount = standbyCount;
+    }
+
     public String getQuantitySourceWording() {
         return quantitySourceWording;
+    }
+
+    public void setQuantitySourceWording(String quantitySourceWording) {
+        this.quantitySourceWording = quantitySourceWording;
     }
 
     public BigDecimal getClassificationConfidence() {

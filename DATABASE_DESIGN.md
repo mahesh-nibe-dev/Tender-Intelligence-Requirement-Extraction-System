@@ -225,6 +225,10 @@ Explicit record of missing values, conflicts, inconsistencies, and anomalies.
 - `idx_pump_params_name_val` on `pump_parameters(parameter_name)` (supports cross-tender analytics).
 - `idx_bid_conditions_tender_prio` on `bid_conditions(tender_id, priority, category)`.
 - `idx_warnings_tender_severity` on `validation_warnings(tender_id, severity, warning_type)`.
+- `idx_corrigenda_tender_seq` on `corrigenda(tender_id, sequence_order)` and `uq_corrigenda_tender_doc` on `corrigenda(tender_id, document_id)` (Flyway `V4`).
+- `idx_extracted_values_corrigendum` on `extracted_values(corrigendum_id)` (Flyway `V4`).
+- `idx_amendment_items_corrigendum` on `amendment_items(corrigendum_id, association_status)` and `idx_amendment_items_target` on `amendment_items(target_type, target_id)` (Flyway `V4`).
+- `idx_resolution_decisions_tender_target` on `resolution_decisions(tender_id, target_type, target_id)` (Flyway `V4`).
 
 ---
 

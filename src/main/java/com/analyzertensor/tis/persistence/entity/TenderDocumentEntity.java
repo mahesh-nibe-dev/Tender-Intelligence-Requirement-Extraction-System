@@ -168,12 +168,24 @@ public class TenderDocumentEntity {
         return documentRole;
     }
 
+    public void setDocumentRole(DocumentRole documentRole) {
+        this.documentRole = documentRole;
+    }
+
     public Short getPrecedenceRank() {
         return precedenceRank;
     }
 
+    public void setPrecedenceRank(Short precedenceRank) {
+        this.precedenceRank = precedenceRank;
+    }
+
     public Integer getCorrigendumSequence() {
         return corrigendumSequence;
+    }
+
+    public void setCorrigendumSequence(Integer corrigendumSequence) {
+        this.corrigendumSequence = corrigendumSequence;
     }
 
     public Integer getPageCount() {
