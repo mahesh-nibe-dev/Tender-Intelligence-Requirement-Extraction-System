@@ -21,5 +21,15 @@ public interface ExtractedContentRepository extends JpaRepository<ExtractedConte
     List<ExtractedContentEntity> findByDocumentIdWithSourceOrderBySequenceOrderAsc(
             @Param("documentId") UUID documentId);
 
+    @Query("""
+            SELECT ec FROM ExtractedContentEntity ec
+            JOIN FETCH ec.document d
+            JOIN FETCH ec.sourceReference sr
+            WHERE ec.tender.id = :tenderId
+            ORDER BY d.uploadedAt ASC, ec.sequenceOrder ASC
+            """)
+    List<ExtractedContentEntity> findByTenderIdWithDocumentAndSourceOrderByDocumentAndSequenceAsc(
+            @Param("tenderId") UUID tenderId);
+
     void deleteByDocumentId(UUID documentId);
 }

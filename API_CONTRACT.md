@@ -240,12 +240,13 @@ Returns the exact same report JSON with `Content-Disposition: attachment; filena
 
 ---
 
-## 4. Domain Drill-Down Endpoints
+## 4. Pump Extraction & Domain Drill-Down Endpoints
 
-- `GET /api/v1/tenders/{tenderId}/pumps` — Returns `pump_requirements` with optional `?category=` filter.
-- `GET /api/v1/tenders/{tenderId}/conditions` — Returns `bidding_conditions` with optional `?priority=CRITICAL|ROUTINE` and `?category=` filters.
-- `GET /api/v1/tenders/{tenderId}/warnings` — Returns `validation_warnings` with optional `?severity=CRITICAL|WARNING|INFO` and `?type=` filters.
-- `GET /api/v1/tenders/{tenderId}/corrigenda` — Returns detected corrigenda and `ORIGINAL` vs. `EFFECTIVE` amendment trail.
+- `POST /api/v1/tenders/{tenderId}/pumps/extract` — **(Implemented in Phase 4)** Runs idempotent pump requirement extraction over processed content segments and returns `PumpExtractionResponse` (`pump_requirements`, dynamic `parameters`, `values`, `source` coordinates, and `validation_warnings`).
+- `GET /api/v1/tenders/{tenderId}/pumps` — **(Implemented in Phase 4)** Returns persisted `pump_requirements` and `validation_warnings` with optional `?category=` filter (`PumpCategory`).
+- `GET /api/v1/tenders/{tenderId}/conditions` — *(Planned)* Returns `bidding_conditions` with optional `?priority=CRITICAL|ROUTINE` and `?category=` filters.
+- `GET /api/v1/tenders/{tenderId}/warnings` — *(Planned)* Returns `validation_warnings` with optional `?severity=CRITICAL|WARNING|INFO` and `?type=` filters.
+- `GET /api/v1/tenders/{tenderId}/corrigenda` — *(Planned)* Returns detected corrigenda and `ORIGINAL` vs. `EFFECTIVE` amendment trail.
 
 ---
 

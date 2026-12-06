@@ -56,13 +56,27 @@
 | P3-05 | Implement `PdfDocumentProcessor`, `PositionalPdfTextExtractor` & `PdfTableDetector` | Done | Page-by-page text/layout/table extraction, selective scanned-page OCR, encrypted/corrupt/empty handling |
 | P3-06 | Implement `ExcelDocumentProcessor` for `.xlsx` and `.xls` | Done | Multi-sheet, coordinates, merged cells, formulas/cached values, dates, numeric/text, empty sheets |
 | P3-07 | Implement `DocumentNormalizationService`, `DocumentProcessingPersistenceService` & `TenderProcessingOrchestrator` | Done | Atomic claim locking, isolated per-document transactions, REST endpoints for trigger & content inspection |
-| P3-08 | Add comprehensive PDF, Excel, OCR & pipeline tests and verify `mvn clean test` | Done | 31 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+| P3-08 | Add comprehensive PDF, Excel, OCR & pipeline tests and verify `mvn clean test` | Done | 31 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`; committed at `db31ce7`) |
 
 ---
 
-## Upcoming Implementation Phases (Blocked Pending Phase 3 Review)
+## Phase 4 — Pump Requirement Extraction Engine
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P4-01 | Inspect Phase 0–3 repository, migrations, repositories & integration points | Done | Added tender-wide query on `ExtractedContentRepository` |
+| P4-02 | Create Flyway `V3` migration & JPA entities/repositories | Done | `pump_requirements`, `pump_parameters`, `extracted_values`, `validation_warnings` |
+| P4-03 | Implement `EquipmentClassifierService` & non-pump / false-positive filtering | Done | Separates pumps from valves, blowers, compressors, cranes, panels, instruments, standalone motors |
+| P4-04 | Implement `PumpQuantityExtractionService` & `UnitNormalizationService` | Done | Distinguishes total/working/standby, flags conflicts, preserves raw units, refuses unsafe conversions |
+| P4-05 | Implement `ParameterAliasRegistry` & `PumpParameterExtractionService` | Done | Dynamic open-ended parameters across prose, row tables, transposed tables, key-value datasheets & Excel |
+| P4-06 | Implement `PumpValidationService`, `PumpExtractionPersistenceService` & `PumpExtractionOrchestrator` | Done | Idempotent transactional replacement, conflict/ambiguity preservation, missing/low-confidence warnings |
+| P4-07 | Implement `PumpExtractionController` & `PumpExtractionResponse` DTOs | Done | `POST /api/v1/tenders/{id}/pumps/extract`, `GET /api/v1/tenders/{id}/pumps` |
+| P4-08 | Add comprehensive Phase 4 unit & integration tests and verify `mvn clean test` | Done | 42 tests run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+
+---
+
+## Upcoming Implementation Phases (Blocked Pending Phase 4 Review)
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 4 | Document classification, pump requirement extraction & bid condition extraction engines | Planned |
-| Phase 5 | Corrigendum resolution, precedence rules, validation engine, JSON report export & final QA | Planned |
+| Phase 5 | Bid condition extraction, document classification, corrigendum precedence resolution, final JSON report & QA | Planned |
