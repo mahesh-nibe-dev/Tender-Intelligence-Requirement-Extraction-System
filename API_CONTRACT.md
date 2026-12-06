@@ -245,8 +245,25 @@ Lists processed and in-progress tenders (`page`, `size`).
 }
 ```
 
-### `GET /api/v1/tenders/{tenderId}/report/download` *(Planned in Phase 8)*
-Returns the exact same report JSON with `Content-Disposition: attachment; filename="tender-{tenderId}-report.json"`.
+### `GET /api/v1/tenders/{tenderId}/report/download`
+**(Implemented in Phase 8)** Strictly read-only attachment download endpoint reusing `TenderReportAssembler` without triggering extraction or mutating persisted state.
+
+- **Query Parameter:** `format` (optional, case-insensitive, defaults to `json`). Supported values: `json`, `pdf`.
+- **Response Headers:**
+  - `Content-Type`: `application/json` (`format=json`) or `application/pdf` (`format=pdf`)
+  - `Content-Length`: exact exported payload size in bytes
+  - `Content-Disposition`: `attachment; filename="tender-report-<identifier>.<ext>"`
+- **Safe Filename Rules:** Derived from `tender_reference_number` after stripping path traversal (`..`, `/`, `\`), CR/LF, quotes, and non-`[A-Za-z0-9._-]` characters (collapsed cleanly and capped at 64 chars). Falls back to `tenderId` when `tender_reference_number` is blank or invalid.
+- **Format Behavior & Limitations:**
+  - `json`: UTF-8 JSON preserving exact `/report` schema structure, nested `AND`/`OR` bid conditions, ISO-8601 timestamps, plain non-scientific `BigDecimal` values, source references, and active/historical/conflicting/withdrawn separation.
+  - `pdf`: Structured multi-page A4 document rendered via bundled Apache PDFBox (`LiberationSans-Regular.ttf` embedded subset) with prominent `ReportStatus` warning banner, cover metadata, overview, summary, document inventory, pump requirements, grouped bid conditions (`AND`/`OR` tree), financial/submission checklist, corrigendum history, conflicts/ambiguities, warnings, wrapped multi-page tables, running headers, and `Page X of Y` footers. Unsupported font glyphs (e.g., `₹` if absent in font) fall back gracefully (`INR `) without failing or omitting content.
+- **Error Responses:** Unknown tender returns `404 Not Found` (`TENDER_NOT_FOUND`); invalid/blank `format` returns `400 Bad Request` (`UNSUPPORTED_EXPORT_FORMAT`); rendering I/O failure returns `500 Internal Server Error` (`REPORT_EXPORT_FAILED`).
+
+**Example Calls:**
+```bash
+curl -OJ "http://localhost:8080/api/v1/tenders/{tenderId}/report/download?format=json"
+curl -OJ "http://localhost:8080/api/v1/tenders/{tenderId}/report/download?format=pdf"
+```
 
 ---
 

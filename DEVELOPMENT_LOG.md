@@ -241,3 +241,54 @@ Implemented a strictly read-only Consolidated Tender Intelligence Report Engine 
   - `com.analyzertensor.tis.reporting.TenderReportAssemblerUnitTest`: 2 run, 0 failures, 0 errors, 0 skipped
   - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
   - **Total:** **71 run, 0 failures, 0 errors, 0 skipped**
+
+---
+
+## 2026-12-06 — Phase 8: Report Export & Download Engine (JSON & PDF)
+
+### Summary
+Implemented a dedicated read-only report export module (`com.analyzertensor.tis.export`) supporting UTF-8 JSON and structured multi-page A4 PDF downloads at `GET /api/v1/tenders/{tenderId}/report/download?format=json|pdf` while leaving `GET /api/v1/tenders/{tenderId}/report` and schemas `V1–V5` untouched.
+
+### Technical Decisions
+- **ADR-801 — Strictly Acyclic Export Package (`api.report -> export -> reporting`):** Separated `ExportFormat`, `ExportMetadata`, `ReportExporter`, `JsonReportExporter`, `PdfLayoutWriter`, `PdfReportExporter`, `SpillableExportBuffer`, and `ReportExportService` cleanly from controllers and JPA repositories, reusing `TenderReportAssembler` without duplicating extraction or precedence resolution.
+- **ADR-802 — Embedded Unicode PDFBox Renderer (`pdfbox:3.0.8`):** Reused the existing `org.apache.pdfbox:pdfbox` (`3.0.8`) dependency with its bundled `LiberationSans-Regular.ttf` TrueType font (embedded subset) and glyph-aware sanitization fallback (`₹` → `INR `, etc.) rather than adding external PDF libraries. Built `PdfLayoutWriter` with multi-page wrapped tables, header repetition, oversized-row line slicing, indented recursive `AND`/`OR` bid condition trees, running headers, and two-pass `Page X of Y` footers.
+- **ADR-803 — Synchronous Bounded-Memory Buffering & Safe Filename Sanitization:** Used `SpillableExportBuffer` (in-memory up to `512 KB`, spilling to auto-deleted temp files for large exports) and PDFBox `MemoryUsageSetting.setupMixed(8 MB)` rather than async `StreamingResponseBody` dispatch, ensuring atomic failure reporting (`400`/`404`/`500` `ApiErrorResponse`) and deterministic stream/temp-file cleanup. Sanitized attachment filenames from `tender_reference_number` with safe `tenderId` fallback.
+
+### Known Limitations
+- Local verification executed against H2 2.3 in PostgreSQL compatibility mode (`MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`) because PostgreSQL and Docker CLI are not installed locally.
+- Fonts without specific rare glyphs (e.g., non-Latin emojis or `₹` when absent from Liberation Sans) gracefully degrade via explicit readable substitutions rather than crashing rendering.
+
+### Verification Results
+- **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
+- **Result:** `BUILD SUCCESS` (Total time: `38.839 s`, 154 main source files and 30 test files compiled with `--release 21`)
+- **Tests:**
+  - `com.analyzertensor.tis.api.bid.BidConditionExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.corrigendum.CorrigendumResolutionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.health.HealthControllerTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.pump.PumpExtractionIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.report.ConsolidatedReportIntegrationTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.report.ReportExportIntegrationTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.api.tender.TenderIngestionIntegrationTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.classification.DocumentClassificationAndCorrigendumTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.AmendmentAssociationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.corrigendum.PrecedenceResolutionServiceTest`: 5 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.export.ReportExportUnitTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidConditionClassificationAndQualificationTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.bid.BidSubmissionAndDocumentExtractionTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.EquipmentClassifierServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpExtractionEngineTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.extraction.pump.PumpQuantityExtractionServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.ConcurrentUploadIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.FileValidationServiceTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.service.StorageFailureAndCleanupTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.ingestion.storage.LocalFileStorageServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.MonetaryAndDateNormalizationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.normalization.UnitNormalizationServiceTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.ConcurrentAndFailureProcessingTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.orchestration.TenderProcessingPipelineIntegrationTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.excel.ExcelDocumentProcessorTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.ocr.TesseractAndImageOcrTest`: 3 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.processing.pdf.PdfDocumentProcessorTest`: 4 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.reporting.TenderReportAssemblerUnitTest`: 2 run, 0 failures, 0 errors, 0 skipped
+  - `com.analyzertensor.tis.TenderIntelligenceApplicationTests`: 1 run, 0 failures, 0 errors, 0 skipped
+  - **Total:** **78 run, 0 failures, 0 errors, 0 skipped**

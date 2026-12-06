@@ -2,7 +2,9 @@ package com.analyzertensor.tis.api.advice;
 
 import com.analyzertensor.tis.common.exception.DocumentNotFoundException;
 import com.analyzertensor.tis.common.exception.IngestionValidationException;
+import com.analyzertensor.tis.common.exception.ReportExportException;
 import com.analyzertensor.tis.common.exception.TenderNotFoundException;
+import com.analyzertensor.tis.common.exception.UnsupportedExportFormatException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -44,6 +46,27 @@ public class GlobalExceptionHandler {
             IngestionValidationException ex,
             HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "INGESTION_VALIDATION_ERROR", ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(UnsupportedExportFormatException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnsupportedExportFormat(
+            UnsupportedExportFormatException ex,
+            HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "UNSUPPORTED_EXPORT_FORMAT", ex.getMessage(), request, List.of());
+    }
+
+    @ExceptionHandler(ReportExportException.class)
+    public ResponseEntity<ApiErrorResponse> handleReportExportFailure(
+            ReportExportException ex,
+            HttpServletRequest request) {
+        log.error("Report export failed on path {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        return build(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "REPORT_EXPORT_FAILED",
+                "Unable to generate the requested report export.",
+                request,
+                List.of()
+        );
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)

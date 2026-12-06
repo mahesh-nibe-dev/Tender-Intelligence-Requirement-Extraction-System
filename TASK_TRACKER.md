@@ -117,8 +117,21 @@
 
 ---
 
+## Phase 8 — Report Export & Download Engine (JSON & PDF)
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P8-01 | Inspect `TenderReport`, `TenderReportResponse`, `GlobalExceptionHandler`, and dependencies | Done | Zero DB migrations (`V1–V5` untouched) and zero new Maven dependencies (reuses `pdfbox:3.0.8` + Jackson) |
+| P8-02 | Design acyclic `com.analyzertensor.tis.export` package & exceptions | Done | Added `ExportFormat`, `ExportMetadata`, `ReportExporter`, `SpillableExportBuffer`, `UnsupportedExportFormatException`, `ReportExportException` |
+| P8-03 | Implement `JsonReportExporter` & `PdfReportExporter` / `PdfLayoutWriter` | Done | Canonical snake_case UTF-8 JSON export; Unicode TTF PDFBox renderer with status banner, multi-page tables, row slicing, `AND`/`OR` trees, and page numbers |
+| P8-04 | Implement `ReportExportService` & `GET /api/v1/tenders/{tenderId}/report/download` | Done | Safe filenames, `Content-Type`, `Content-Disposition`, `Content-Length`, `404`/`400` mapping, read-only zero-mutation execution |
+| P8-05 | Add unit & integration export tests and run `mvn clean test` | Done | 78 tests run (`ReportExportUnitTest`: 4, `ReportExportIntegrationTest`: 3), 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`) |
+| P8-06 | Update documentation (`API_CONTRACT.md`, `README.md`, `TASK_TRACKER.md`, `DEVELOPMENT_LOG.md`) | Done | Documented export formats, headers, filename rules, limitations, ADRs, and verified results |
+
+---
+
 ## Upcoming Implementation Phases
 
 | Phase | Scope | Status |
 |---|---|---|
-| Phase 8 | Docker/production containerization, report download export polish & final end-to-end QA | Planned |
+| Phase 9 | Docker/production containerization & final end-to-end QA | Planned |

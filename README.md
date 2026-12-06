@@ -84,8 +84,10 @@ Verify endpoints once running:
 - Application health endpoint: `GET http://localhost:8080/api/v1/health`
 - Spring Boot Actuator health: `GET http://localhost:8080/actuator/health`
 - Consolidated tender intelligence report: `GET http://localhost:8080/api/v1/tenders/{tenderId}/report`
+- Downloadable report exports (JSON / PDF): `GET http://localhost:8080/api/v1/tenders/{tenderId}/report/download?format=pdf` (`?format=json` default)
 
 ## Current Project Status
 
-- **Phases 0–7 Implemented:** Multi-document ingestion, PDF/Excel/Image+OCR processing, pump requirement extraction, corrigendum & precedence resolution, bid eligibility & tender condition extraction, and consolidated JSON report assembly (`GET /api/v1/tenders/{tenderId}/report`).
+- **Phases 0–8 Implemented:** Multi-document ingestion, PDF/Excel/Image+OCR processing, pump requirement extraction, corrigendum & precedence resolution, bid eligibility & tender condition extraction, consolidated JSON report assembly (`GET /api/v1/tenders/{tenderId}/report`), and read-only JSON & PDF report download (`GET /api/v1/tenders/{tenderId}/report/download`).
+- **Supported Export Formats:** UTF-8 JSON (`application/json`) and structured multi-page A4 PDF (`application/pdf`) via `ExportFormat` & `ReportExportService`, using sanitized attachment filenames (`tender-report-<safe-ref-or-id>.<json|pdf>`), zero database mutations, and zero extra dependencies beyond Apache PDFBox `3.0.8` already in `pom.xml`.
 - See [TASK_TRACKER.md](TASK_TRACKER.md) for detailed milestone status and [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for architectural decisions and verification logs.
