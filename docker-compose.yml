@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tender_intelligence}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - tis_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB:-tender_intelligence}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - tis-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_OCR: ${INSTALL_OCR:-true}
+    image: tender-intelligence-system:0.1.0-SNAPSHOT
+    container_name: tis-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tender_intelligence}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?POSTGRES_USER is required}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-15}
+      DB_POOL_MIN_IDLE: ${DB_POOL_MIN_IDLE:-2}
+      TIS_STORAGE_BASE_PATH: ${TIS_STORAGE_BASE_PATH:-/var/lib/tis/uploads}
+      TIS_MULTIPART_MAX_FILE_SIZE: ${TIS_MULTIPART_MAX_FILE_SIZE:-100MB}
+      TIS_MULTIPART_MAX_REQUEST_SIZE: ${TIS_MULTIPART_MAX_REQUEST_SIZE:-250MB}
+      TIS_INGESTION_MAX_FILE_SIZE_BYTES: ${TIS_INGESTION_MAX_FILE_SIZE_BYTES:-26214400}
+      TIS_INGESTION_MAX_FILES_PER_REQUEST: ${TIS_INGESTION_MAX_FILES_PER_REQUEST:-30}
+      TIS_PDF_MIN_DIGITAL_CHARS: ${TIS_PDF_MIN_DIGITAL_CHARS:-30}
+      TIS_PDF_OCR_DPI: ${TIS_PDF_OCR_DPI:-250}
+      TIS_OCR_ENABLED: ${TIS_OCR_ENABLED:-true}
+      TIS_TESSERACT_COMMAND: ${TIS_TESSERACT_COMMAND:-tesseract}
+      TIS_OCR_LANGUAGE: ${TIS_OCR_LANGUAGE:-eng}
+      TIS_OCR_TIMEOUT_SECONDS: ${TIS_OCR_TIMEOUT_SECONDS:-30}
+      JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=25.0 -Djava.awt.headless=true -Dfile.encoding=UTF-8}
+    volumes:
+      - tis_uploads:/var/lib/tis/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q '\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - tis-network
+
+volumes:
+  tis_pgdata:
+  tis_uploads:
+
+networks:
+  tis-network:
+    driver: bridge

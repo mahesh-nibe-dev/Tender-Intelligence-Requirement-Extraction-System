@@ -142,8 +142,18 @@
 
 ---
 
-## Upcoming Implementation Phases
+## Phase 10 — Deployment, Production Configuration & Final Release
 
-| Phase | Scope | Status |
-|---|---|---|
-| Phase 10 | Docker containerization, CI/CD & production authentication/PostgreSQL rollout | Planned |
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P10-01 | Inspect entry point, `application.yml`, storage/ingestion/OCR properties & local tooling | Done | Verified `TIS_STORAGE_BASE_PATH`, `TIS_TESSERACT_COMMAND`, `/actuator/health`, `/api/v1/health`; confirmed Docker/psql/Tesseract unavailable locally |
+| P10-02 | Create multi-stage `Dockerfile` & `.dockerignore` | Done | Maven/Temurin 21 build stage + `eclipse-temurin:21-jre-jammy` runtime stage, non-root `tis:tis` (`1001`), optional `INSTALL_OCR=true|false`, `MaxRAMPercentage=75.0` |
+| P10-03 | Create `docker-compose.yml` & `.env.example` | Done | `postgres:16-alpine` + `app` service with `service_healthy` dependency, named volumes `tis_pgdata` & `tis_uploads`, no hardcoded credentials |
+| P10-04 | Create `application-prod.yml` & harden base `application.yml` | Done | Env-required DB creds, `ddl-auto: validate`, `flyway.enabled: true`, `open-in-view: false`, `server.shutdown: graceful`, zero stack-trace/detail leaks |
+| P10-05 | Author `DEPLOYMENT.md`, `PHASE_10_FINAL_REPORT.md` & `ProductionConfigurationVerificationTest` | Done | Documented prerequisites, Flyway, OCR, storage, backups, security limits; verified `82` passing tests + `mvn clean package` fat JAR (`81,378,772` bytes) |
+
+---
+
+## Release Summary
+
+- All planned implementation phases (Phases 0–10) are implemented on `main` pending final user review before commit/push and live Docker/PostgreSQL smoke verification in target infrastructure.

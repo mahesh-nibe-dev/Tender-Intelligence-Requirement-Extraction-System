@@ -86,9 +86,28 @@ Verify endpoints once running:
 - Consolidated tender intelligence report: `GET http://localhost:8080/api/v1/tenders/{tenderId}/report`
 - Downloadable report exports (JSON / PDF): `GET http://localhost:8080/api/v1/tenders/{tenderId}/report/download?format=pdf` (`?format=json` default)
 
+## Deployment (Docker & PostgreSQL)
+
+Deploy with Docker Compose (`app` + `postgres:16-alpine` with persistent volumes `tis_pgdata` and `tis_uploads`):
+
+```bash
+cp .env.example .env
+# Edit .env and set strong POSTGRES_USER / POSTGRES_PASSWORD values
+docker compose up -d --build
+```
+
+Verify container health:
+
+```bash
+curl -fsS http://localhost:8080/actuator/health
+curl -fsS http://localhost:8080/api/v1/health
+```
+
+- See [DEPLOYMENT.md](DEPLOYMENT.md) for full containerization, Flyway migration, Tesseract OCR (`INSTALL_OCR=true|false`), storage persistence, backup/restore, and security gateway requirements.
+
 ## Current Project Status
 
-- **Phases 0–9 Implemented & QA-Hardened:** Multi-document ingestion (`PDF`, `XLSX`, `XLS`, `PNG`, `JPG`/`JPEG` with magic-byte, ZipSlip, image-dimension, and control-character checks), PDF/Excel/Image+OCR processing, pump requirement extraction, corrigendum & precedence resolution, bid eligibility & tender condition extraction, consolidated JSON report assembly (`GET /api/v1/tenders/{tenderId}/report`), read-only JSON & PDF report download (`GET /api/v1/tenders/{tenderId}/report/download`), and system-wide QA & security hardening.
+- **Phases 0–10 Complete (Pending Live Container/PostgreSQL Smoke Test & Auth Gateway Integration):** Multi-document ingestion (`PDF`, `XLSX`, `XLS`, `PNG`, `JPG`/`JPEG` with magic-byte, ZipSlip, image-dimension, and control-character checks), PDF/Excel/Image+OCR processing, pump requirement extraction, corrigendum & precedence resolution, bid eligibility & tender condition extraction, consolidated JSON report assembly (`GET /api/v1/tenders/{tenderId}/report`), read-only JSON & PDF report download (`GET /api/v1/tenders/{tenderId}/report/download`), system-wide QA & security hardening, multi-stage `Dockerfile`, `docker-compose.yml`, and `prod` Spring profile (`application-prod.yml`).
 - **Supported Export Formats:** UTF-8 JSON (`application/json`) and structured multi-page A4 PDF (`application/pdf`) via `ExportFormat` & `ReportExportService`, using sanitized attachment filenames (`tender-report-<safe-ref-or-id>.<json|pdf>`), zero database mutations, and zero extra dependencies beyond Apache PDFBox `3.0.8` already in `pom.xml`.
-- **Test Environment & Known Limitations:** Automated tests (`80` passing under `@ActiveProfiles("test")`) execute against H2 2.3 in PostgreSQL compatibility mode with Flyway `V1–V5`; live PostgreSQL and Docker packaging/authentication remain deployment prerequisites for production rollouts. Word (`.doc`/`.docx`) ingestion is not supported (`UNSUPPORTED`).
-- See [TASK_TRACKER.md](TASK_TRACKER.md) for detailed milestone status and [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) for architectural decisions and verification logs.
+- **Test Environment & Security Prerequisites:** Automated tests (`82` run, `0` failures, `0` errors, `0` skipped under `@ActiveProfiles("test")`) and `mvn clean package` (`81,378,772`-byte executable Spring Boot JAR) passed cleanly. Integration tests run against H2 2.3 in PostgreSQL compatibility mode with Flyway `V1–V5` (`ddl-auto: validate`); Docker CLI and PostgreSQL were not installed locally to execute live containers. Application-level authentication and rate limiting are not built in — place behind an authenticated, TLS-terminating, rate-limited gateway before production exposure. Word (`.doc`/`.docx`) ingestion is unsupported (`UNSUPPORTED`).
+- See [TASK_TRACKER.md](TASK_TRACKER.md), [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), and [PHASE_10_FINAL_REPORT.md](PHASE_10_FINAL_REPORT.md) for complete release and audit records.

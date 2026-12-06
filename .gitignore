@@ -27,9 +27,11 @@ out/
 Thumbs.db
 *.log
 logs/
+data/
 
 # Local environment & secrets
 .env
 .env.local
+.env.*.local
 application-local.yml
 application-local.properties

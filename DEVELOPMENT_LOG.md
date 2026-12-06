@@ -314,3 +314,23 @@ Conducted full-repository architecture, security, persistence, extraction, resol
 - **Command:** `mvn clean test` (executed with `BypassSandbox: true` due to Scoop Maven installation outside workspace)
 - **Result:** `BUILD SUCCESS` (Total time: `51.174 s`, 154 main source files and 31 test files compiled with `--release 21`)
 - **Tests:** `80 run, 0 failures, 0 errors, 0 skipped` (including 2 new integration QA tests in `com.analyzertensor.tis.qa.SystemHardeningQaIntegrationTest` alongside all 78 Phase 0–8 tests)
+
+---
+
+## 2026-12-06 — Phase 10: Deployment, Production Configuration & Final Release
+
+### Summary
+Prepared the Tender Intelligence System for reproducible Docker Compose + PostgreSQL deployment via a multi-stage Java 21 `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `.env.example`, hardened `application-prod.yml`, `DEPLOYMENT.md`, `ProductionConfigurationVerificationTest`, and `PHASE_10_FINAL_REPORT.md`, without altering existing business APIs or Flyway schemas `V1–V5`.
+
+### Technical Decisions
+- **ADR-1001 — Fail-Fast Environment-Driven Production Profile (`application-prod.yml`):** Required `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` with zero fallback credentials (and removed `tis_user`/`tis_password` defaults from base `application.yml`), enforced `ddl-auto: validate`, `open-in-view: false`, `flyway.enabled: true`, `baseline-on-migrate: false`, `server.shutdown: graceful`, `server.error.include-stacktrace: never`, and `management.endpoint.health.show-details: never`.
+- **ADR-1002 — Multi-Stage Non-Root JRE 21 Container with Optional Tesseract OCR (`INSTALL_OCR`):** Built executable fat JAR using `maven:3.9.9-eclipse-temurin-21` and packaged onto `eclipse-temurin:21-jre-jammy` running as non-root `tis:tis` (`UID 1001`), owning `/var/lib/tis/uploads` (volume `tis_uploads`), installing `tesseract-ocr` + `tesseract-ocr-eng` + `fonts-liberation` + `curl` by default while allowing `--build-arg INSTALL_OCR=false`.
+- **ADR-1003 — Compose Orchestration & Property Mapping Alignment:** Aligned Compose env vars strictly with actual properties in `application.yml` (`TIS_STORAGE_BASE_PATH`, `TIS_TESSERACT_COMMAND`, `TIS_OCR_LANGUAGE`, etc.), persisted DB data on named volume `tis_pgdata`, isolated PostgreSQL internally (`5432` not published externally), and wired `/actuator/health` and `pg_isready` health checks.
+
+### Known Limitations & Prerequisites
+- Live Docker builds, Compose container startup, Tesseract CLI container OCR, and live PostgreSQL `16` runtime migrations could NOT be executed locally because `docker`, `psql`, and `tesseract` are not installed on the development host.
+- Application-level authentication/authorization and API rate limiting remain outside the application monolith and MUST be enforced via an authenticated gateway / TLS reverse proxy before internet or multi-tenant exposure.
+
+### Verification Results
+- **Command 1:** `mvn clean test` (`BypassSandbox: true`, `54.108 s`, `154` main files, `32` test files) → **82 run, 0 failures, 0 errors, 0 skipped (`BUILD SUCCESS`)**, including 2 new configuration verification tests in `ProductionConfigurationVerificationTest`.
+- **Command 2:** `mvn clean package` (`BypassSandbox: true`, `01:18 min`) → **`BUILD SUCCESS`**, **82 run, 0 failures, 0 errors, 0 skipped**, producing `target/tender-intelligence-system-0.1.0-SNAPSHOT.jar` (`81,378,772` bytes).
